@@ -162,3 +162,9 @@ test('ajouter et supprimer un contact au clavier seul', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(row(page, 'Clara Clavier')).toHaveCount(0)
 })
+
+// ÉCHEC VOLONTAIRE, pour essayer l'export du rapport Playwright sur GitHub. Ne pas fusionner.
+test('échec volontaire, qualité', async ({ page }) => {
+  await page.goto('/pipeline')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Titre qui n’existe pas')
+})
