@@ -23,7 +23,7 @@ Il gère quatre types d'enregistrement :
 
 - Connexion, comptes utilisateurs, partage des données entre plusieurs personnes, historique de qui a fait quoi.
 - Accès depuis un autre ordinateur que celui où il tourne.
-- Mode sombre, mise en page pour téléphones.
+- Suivi du réglage de mode sombre de l'appareil, mise en page pour téléphones.
 - Fonctionnalités d'IA.
 - Intégrations e-mail, agenda ou téléphone.
 - Devises autres que l'euro, interface dans une autre langue que le français.
@@ -44,6 +44,13 @@ Il gère quatre types d'enregistrement :
 ### 1.1 Règles communes
 
 **Navigation.** Cinq sections : Tableau de bord, Organisations, Contacts, Affaires, Pipeline. La section active est visible. Chaque page a sa propre adresse, et le bouton Retour du navigateur fonctionne. Le titre de l'onglet nomme la page. Une adresse inconnue affiche « Cette page n'existe pas. » avec un lien vers le tableau de bord.
+
+**Mode clair et mode sombre.** Un bouton en bas de la barre latérale, présent sur chaque page, change le mode de toute l'application, sans recharger la page ni perdre une saisie.
+
+- Il porte une icône et le nom du mode vers lequel il bascule : « Mode sombre » en mode clair, « Mode clair » en mode sombre.
+- Le mode clair est le mode par défaut, quel que soit le réglage de l'appareil.
+- Le choix est conservé après un rafraîchissement et un redémarrage, dans le même navigateur. La page s'affiche directement dans le mode choisi, sans passer par l'autre.
+- Les graphiques, les fenêtres, les menus, les listes, les champs de date et les messages suivent le mode.
 
 **Tableaux** (Organisations, Contacts, Affaires).
 
@@ -174,12 +181,12 @@ Une affaire créée directement à une étape prend la probabilité de cette ét
 
 ### 1.8 Exigences générales
 
-- L'interface est entièrement en français, en mode clair.
+- L'interface est entièrement en français, en mode clair ou en mode sombre (1.1).
 - Chaque écran s'affiche en moins d'une seconde avec les données d'exemple, du clic au contenu visible.
 - Les données survivent au rafraîchissement et au redémarrage.
 - Après l'installation, tout fonctionne sans internet, polices et icônes comprises.
 - L'interface est conçue pour une largeur de 1280 px et plus, et reste utilisable à 1024 px. Le pipeline peut défiler horizontalement.
-- Tout est utilisable au clavier, avec un focus visible. Une information n'est jamais donnée par la couleur seule. Le texte courant a un contraste d'au moins 4,5:1.
+- Tout est utilisable au clavier, avec un focus visible. Une information n'est jamais donnée par la couleur seule. Le texte courant a un contraste d'au moins 4,5:1, dans les deux modes.
 - Aucune erreur n'apparaît dans la console du navigateur, sauf les messages de Chrome pour une saisie refusée (422) ou un enregistrement introuvable (404).
 
 ---
@@ -188,7 +195,7 @@ Une affaire créée directement à une étape prend la probabilité de cette ét
 
 ### 2.1 Application de la charte
 
-La charte prime sur toute autre recommandation de design. Les couleurs, polices et arrondis sont définis une seule fois, sous forme de variables CSS.
+La charte prime sur toute autre recommandation de design. Les couleurs, polices et arrondis sont définis une seule fois, sous forme de variables CSS. Le mode sombre donne d'autres valeurs aux mêmes variables, au même endroit : aucun composant n'a de couleur propre à un mode.
 
 **Polices**, livrées avec l'application par les paquets Fontsource :
 
@@ -198,7 +205,7 @@ La charte prime sur toute autre recommandation de design. Les couleurs, polices 
 | Accent, comme le sous-titre du tableau de bord | Instrument Serif |
 | Montants, pourcentages, dates et autres nombres | JetBrains Mono |
 
-**Couleurs**
+**Couleurs du mode clair**
 
 | Rôle | Couleur | Variante foncée pour le texte et les boutons |
 |---|---|---|
@@ -213,17 +220,34 @@ La charte prime sur toute autre recommandation de design. Les couleurs, polices 
 
 Les variantes foncées servent aux petits textes et aux boutons, car le blanc sur Cerulean (3,96:1) et sur Raspberry (3,62:1) n'atteint pas 4,5:1. Ces variantes foncées dépassent 4,5:1 sur blanc et sur le fond de page.
 
-**Étapes :** Nouvelle en Sea Green, Qualifiée en Marigold, Proposition en Coral, Négociation en Cerulean, Gagnée en Midnight avec une coche, Perdue en gris neutre. Le nom de l'étape est toujours écrit, et Raspberry est réservé aux alertes.
+**Couleurs du mode sombre**
 
-**Graphiques.** Les valeurs sont écrites sur les graphiques ou à côté, car plusieurs couleurs de la charte sont pâles sur blanc. La courbe utilise le Sea Green foncé.
+| Rôle | Couleur |
+|---|---|
+| Fond de page | `#04232E` |
+| Panneaux, cartes et fenêtres | Noir `#000000` |
+| Colonnes du pipeline, boutons neutres et survols | `#0B3543`, plus clair que la page |
+| Texte | Sea Mist `#CDD8DB` |
+| Texte discret | `#9DB2B9` |
+| Action principale et section active | Sea Green `#06D6A0`, texte Midnight, comme en mode clair |
+| Petits textes et courbe en Sea Green | `#06D6A0`, sans variante foncée |
+| Focus | `#4DB8DB`, Cerulean éclairci |
+| Alerte, retard, suppression : fonds | `#C9264F`, texte blanc, comme en mode clair |
+| Alerte, retard, suppression : textes et contours de champ | `#FF7D9B`, Raspberry éclairci |
 
-**Surfaces.** Panneaux arrondis, sans contour. Pas de bordure sur un seul côté, pas de ligne en haut de page, pas de dégradé décoratif. Les lignes des tableaux se distinguent par l'espacement et le survol.
+Ces textes dépassent 4,5:1 sur la page, sur les panneaux et sur `#0B3543`. Un texte posé sur Sea Green, Marigold ou Coral reste en Midnight dans les deux modes. Les étiquettes de statut Qualifié et Client gardent leur fond pâle, avec un texte Midnight.
+
+**Étapes :** Nouvelle en Sea Green, Qualifiée en Marigold, Proposition en Coral, Négociation en Cerulean, Gagnée en Midnight avec une coche, Perdue en gris neutre. En mode sombre, Gagnée passe en Sea Mist avec une coche Midnight, et Perdue en gris plus foncé, `#6B7D85` ; les autres étapes ne changent pas. Le nom de l'étape est toujours écrit, et Raspberry est réservé aux alertes.
+
+**Graphiques.** Les valeurs sont écrites sur les graphiques ou à côté, car plusieurs couleurs de la charte sont pâles sur blanc. La courbe utilise le Sea Green foncé en mode clair, et Sea Green en mode sombre. Les barres ont la couleur du texte : Midnight en mode clair, Sea Mist en mode sombre.
+
+**Surfaces.** Panneaux arrondis, sans contour, dans les deux modes. Les bulles des graphiques et les messages temporaires contrastent avec la page : texte blanc sur Midnight en mode clair, texte Midnight sur Sea Mist en mode sombre. Un message d'erreur est en texte blanc sur `#C9264F` dans les deux modes. Pas de bordure sur un seul côté, pas de ligne en haut de page, pas de dégradé décoratif. Les lignes des tableaux se distinguent par l'espacement et le survol.
 
 **Ton.** Français professionnel et simple, libellés courts, vouvoiement, sans jargon ni point d'exclamation. Les montants portent toujours le symbole €.
 
 **Disposition.** Elle suit la maquette 1, « Repères » (`docs/mockups/maquette-1-reperes.html`). En cas d'écart, cette spécification l'emporte.
 
-- *Navigation :* barre latérale à gauche avec les cinq sections, la section active en Sea Green.
+- *Navigation :* barre latérale à gauche avec les cinq sections, la section active en Sea Green, et le bouton de changement de mode en bas.
 - *Tableau de bord :* les quatre chiffres clés en haut, puis la courbe et les barres, puis l'entonnoir en barres horizontales, les relances et l'activité récente côte à côte.
 - *Pipeline :* six colonnes neutres de même largeur, avec une pastille de couleur par étape, les totaux en tête de colonne et le bouton « Ajouter » en bas. Les colonnes neutres font ressortir les affaires en retard.
 
@@ -237,6 +261,7 @@ Navigateur  →  Vite, port 5173 (React)  →  /api  →  FastAPI, port 8000  �
 - Vite transmet les appels `/api` au backend : le navigateur ne connaît qu'une adresse.
 - Le backend détient les règles métier : probabilités, dates de conclusion, historique, retards et calculs du tableau de bord.
 - Le frontend affiche, trie et cherche. Il calcule aussi les totaux du pipeline, pour qu'ils changent dès le dépôt d'une carte.
+- Le mode clair ou sombre est un réglage d'affichage, gardé dans le stockage local du navigateur. Il ne passe ni par l'API ni par la base. Si ce stockage est indisponible, l'application démarre en mode clair et le bouton fonctionne quand même.
 - Le code est en anglais (`deals`, `stage`). Les textes visibles sont en français.
 
 **Bibliothèques**
@@ -413,6 +438,7 @@ Les tests utilisent leurs propres ports et leur propre base. Ils ne touchent jam
 | Pipeline | pytest pour l'étape, la date et la place ; Playwright pour le glisser-déposer et les totaux |
 | Chronologie et relances | pytest et Playwright |
 | Chiffres du tableau de bord | pytest avec des données dont les résultats sont connus ; Playwright après une vente et une relance |
+| Mode sombre | Playwright pour la bascule et le choix conservé après un rafraîchissement ; axe, contraste compris, en mode sombre sur chaque écran, sur une fenêtre et sur un message temporaire ; captures du tableau de bord et du pipeline dans les deux modes |
 | Apparence et rapidité | Captures comparées à la maquette et à la charte ; temps d'affichage mesuré sur chaque écran |
 | Parcours complet | Essai manuel dans un vrai navigateur ; les tests Playwright échouent aussi sur toute erreur de console, sauf les 422 et 404 qu'ils provoquent exprès |
 
