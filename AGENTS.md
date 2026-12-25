@@ -15,7 +15,7 @@ Chaque changement a un dossier, `docs/changes/<nom de la branche>/`, avec son `i
 
 `docs/spec.md` fait autorité sur ce que fait le produit.
 
-Si le code s'écarte du plan ou ajoute un comportement visible, même petit, mettez à jour `plan.md` et `docs/spec.md` dans le même travail. Avant de terminer l'étape Build, comparez `git diff main --stat` à la liste des fichiers du plan.
+Si le code s'écarte du plan ou ajoute un comportement visible, même petit, mettez à jour `plan.md` et `docs/spec.md` dans le même travail. Avant de terminer l'étape Build, comparez `git diff main --stat` et `git status --short`, qui montre aussi les fichiers non suivis, à la liste des fichiers du plan.
 
 Mettez à jour `docs/STATUS.md` quand vous terminez un travail
 

@@ -1,19 +1,19 @@
-# Week 1 Day 5 instructions
+# Instructions de la semaine 1, jour 5
 
-All the prompts to create your subagents and build today's change, then deploy it to Render.
+Tous les prompts pour créer vos subagents et construire le changement du jour, puis le déployer sur Render.
 
-## Part 1: Subagents
+## Partie 1 : les subagents
 
-### Start the branch
+### Démarrer la branche
 
-From your own `main`:
+Depuis votre propre `main` :
 
 ```
 git checkout main
 git checkout -b subagents
 ```
 
-Or to carry on from my Day 4 version. This keeps your own work on a branch called `my-day4` and moves your `main` onto my branch:
+Ou pour repartir de ma version du jour 4. Ces commandes conservent votre propre travail sur une branche nommée `my-day4` et déplacent votre `main` sur ma branche :
 
 ```
 git branch my-day4
@@ -21,21 +21,21 @@ git checkout --no-track -B main origin/week1day4-end
 git checkout -b subagents
 ```
 
-### Create two subagents
+### Créer deux subagents
 
-The reviewer runs on Sonnet, so that a different model from your session's checks the work. If your session already runs Sonnet, change the reviewer's "Sonnet" to "Haiku" in the prompt. ui-check runs on Sonnet too. On a larger model, checking every page can take up to 40 minutes.
-
-```
-Create two project subagents for this coding agent:
-- reviewer: reviews the changes on a branch with docs/REVIEW.md and reports its findings by severity. It reads files and runs commands that only read, such as git diff, git log, git show and grep, and it never changes anything. It runs on Sonnet.
-- ui-check: checks the running app in the browser with the Playwright MCP server. It opens each page, takes a screenshot, checks it against the brand skill and docs/spec.md, and reports anything off-brand or broken. It saves its screenshots in .playwright-mcp/, which git ignores, and it doesn't change any code. It runs on Sonnet.
-Leave the commits to me.
-```
-
-Your coding agent loads new subagents when it starts, so restart it (in Claude Code, type `/exit`, then `claude`). Then try them:
+Le reviewer tourne sur Sonnet, pour qu'un modèle différent de celui de votre session vérifie le travail. Si votre session tourne déjà sur Sonnet, remplacez le « Sonnet » du reviewer par « Haiku » dans le prompt. ui-check tourne aussi sur Sonnet. Avec un modèle plus gros, la vérification de toutes les pages peut prendre jusqu'à 40 minutes.
 
 ```
-Start the app, ask ui-check to look at the dashboard and the pipeline, and ask reviewer to review the commit "Deploy: harness improved". Then stop the app.
+Crée deux subagents de projet pour cet agent de code :
+- reviewer : relit les changements d'une branche avec docs/REVIEW.md et rend compte de ses constats par gravité. Il lit des fichiers et lance des commandes qui ne font que lire, comme git diff, git log, git show et grep, et il ne modifie jamais rien. Il tourne sur Sonnet.
+- ui-check : vérifie l'application en cours d'exécution dans le navigateur avec le serveur MCP Playwright. Il ouvre chaque page, prend une capture d'écran, la compare au skill brand et à docs/spec.md, et signale tout ce qui s'écarte de la marque ou ne fonctionne pas. Il enregistre ses captures d'écran dans .playwright-mcp/, que git ignore, et il ne modifie aucun code. Il tourne sur Sonnet.
+Laisse-moi faire les commits.
+```
+
+Votre agent de code charge les nouveaux subagents à son démarrage : redémarrez-le donc (dans Claude Code, tapez `/exit`, puis `claude`). Ensuite, essayez-les :
+
+```
+Démarre l'application, demande à ui-check de regarder le tableau de bord et le pipeline, et demande à reviewer de relire le commit "Deploy: harness improved". Puis arrête l'application.
 ```
 
 ```
@@ -43,12 +43,12 @@ git add .
 git commit -m "Subagents: reviewer and ui-check"
 ```
 
-### Quicker CI
+### Une CI plus rapide
 
-The end-to-end tests take up most of the 15 minutes of each CI run. From today, CI leaves them out. They still run on your computer in `npm run check`:
+Les tests de bout en bout occupent la plus grande partie des 15 minutes de chaque exécution de la CI. À partir d'aujourd'hui, la CI les laisse de côté. Ils tournent toujours sur votre ordinateur avec `npm run check` :
 
 ```
-Change .github/workflows/ci.yml to run npm run check:quick instead of npm run check, so that CI leaves out the end-to-end tests. Take out any step that only the end-to-end tests need, and update the docs that describe CI. Leave the commits to me.
+Modifie .github/workflows/ci.yml pour lancer npm run check:quick au lieu de npm run check, afin que la CI laisse de côté les tests de bout en bout. Retire toute étape dont seuls les tests de bout en bout ont besoin, et mets à jour la documentation qui décrit la CI. Laisse-moi faire les commits.
 ```
 
 ```
@@ -59,22 +59,22 @@ git merge subagents
 git branch -d subagents
 ```
 
-## Part 2: Sign-in, search and a user menu
+## Partie 2 : connexion, recherche et menu utilisateur
 
 ```
 git checkout -b multi-user
 ```
 
-### Set up Supabase
+### Configurer Supabase
 
-Supabase holds the database and the sign-in. Its free plan is enough.
+Supabase héberge la base de données et gère la connexion. Son forfait gratuit suffit.
 
-1. Sign up at https://supabase.com and create a new project. Use only letters and numbers in the database password, since symbols such as `@` and `#` break the connection string. Save the password. Pick the region nearest you. I chose East US (North Virginia). Leave the **Security options** as they are.
-2. Click **Connect** at the top of the project, choose **Session pooler** and copy the connection string. Put your database password in place of `[YOUR-PASSWORD]`, square brackets included.
-3. In the same **Connect** dialog, choose your framework under **App Frameworks** to see the **Project URL** and the **publishable key**, starting `sb_publishable_`, and copy both. The key is also in **Settings**, under **API Keys**. Copy only the values. The names the dialog puts in front of them, such as `VITE_SUPABASE_URL`, aren't the ones `.env` uses.
-4. In **Authentication**, open **Users**, click **Add user** and then **Create new user**. Enter your email and a password, leave **Auto confirm user?** ticked and click **Create user**.
-5. Turn off sign-ups, so that nobody else can make an account: in **Authentication**, open **Sign In / Providers** and turn off **Allow new users to sign up**. Click **Save changes**.
-6. Create a file called `.env` in the `accountable` folder with these three lines, using your own values. Your agent's hook stops it from touching `.env`, so you write this file yourself. Git ignores it.
+1. Inscrivez-vous sur https://supabase.com et créez un nouveau projet. N'utilisez que des lettres et des chiffres dans le mot de passe de la base de données, car des symboles comme `@` et `#` cassent la chaîne de connexion. Conservez le mot de passe. Choisissez la région la plus proche de vous. J'ai choisi East US (North Virginia). Laissez les **Security options** telles quelles.
+2. Cliquez sur **Connect** en haut du projet, choisissez **Session pooler** et copiez la chaîne de connexion. Mettez le mot de passe de votre base de données à la place de `[YOUR-PASSWORD]`, crochets compris.
+3. Dans la même boîte de dialogue **Connect**, choisissez votre framework sous **App Frameworks** pour voir la **Project URL** et la **publishable key**, qui commence par `sb_publishable_`, et copiez les deux. La clé se trouve aussi dans **Settings**, sous **API Keys**. Ne copiez que les valeurs. Les noms que la boîte de dialogue place devant elles, comme `VITE_SUPABASE_URL`, ne sont pas ceux qu'utilise `.env`.
+4. Dans **Authentication**, ouvrez **Users**, cliquez sur **Add user** puis sur **Create new user**. Saisissez votre e-mail et un mot de passe, laissez **Auto confirm user?** coché et cliquez sur **Create user**.
+5. Désactivez les inscriptions, pour que personne d'autre ne puisse créer de compte : dans **Authentication**, ouvrez **Sign In / Providers** et désactivez **Allow new users to sign up**. Cliquez sur **Save changes**.
+6. Créez un fichier nommé `.env` dans le dossier `accountable` avec ces trois lignes, en utilisant vos propres valeurs. Le hook de votre agent l'empêche de toucher à `.env` : vous écrivez donc ce fichier vous-même. Git l'ignore.
 
 ```
 DATABASE_URL=postgresql://postgres.abcdefghijklmnopqrst:your-database-password@aws-1-us-east-1.pooler.supabase.com:5432/postgres
@@ -82,75 +82,75 @@ SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
 ```
 
-7. Check your `.env` with this script. It tests the three settings, connects to the database and makes sure sign-ups are off. It doesn't print your password or key.
+7. Vérifiez votre `.env` avec ce script. Il teste les trois paramètres, se connecte à la base de données et s'assure que les inscriptions sont désactivées. Il n'affiche ni votre mot de passe ni votre clé.
 
 ```
 uv run course/check_supabase.py
 ```
 
-It ends with "All good. Your .env is ready." or lists what to fix.
+Il se termine par « All good. Your .env is ready. » (« Tout est bon. Votre .env est prêt. ») ou liste ce qu'il faut corriger.
 
-### Connect your agent to Supabase, read-only
+### Connecter votre agent à Supabase, en lecture seule
 
-Supabase's MCP server lets your agent look at your project. Connect it read-only and to this one project, so your agent can read the database but can't change it. Changes to the database go through the app's migrations, which are in git.
+Le serveur MCP de Supabase permet à votre agent de consulter votre projet. Connectez-le en lecture seule et à ce seul projet, pour que votre agent puisse lire la base de données sans pouvoir la modifier. Les modifications de la base de données passent par les migrations de l'application, qui sont dans git.
 
-1. Find your project's ref, the part of `SUPABASE_URL` before `.supabase.co`.
-2. In the terminal, in the `accountable` folder, run this with your own ref in place of `abcdefghijklmnopqrst`. Claude Code keeps the server for this folder on your computer only, so your project ref stays out of git.
+1. Trouvez la référence de votre projet, la partie de `SUPABASE_URL` qui précède `.supabase.co`.
+2. Dans le terminal, dans le dossier `accountable`, lancez cette commande avec votre propre référence à la place de `abcdefghijklmnopqrst`. Claude Code conserve le serveur pour ce dossier sur votre ordinateur uniquement : la référence de votre projet reste donc hors de git.
 
 ```
 claude mcp add --transport http supabase "https://mcp.supabase.com/mcp?project_ref=abcdefghijklmnopqrst&read_only=true"
 ```
 
-3. Restart Claude Code (`/exit`, then `claude`). Type `/mcp`, choose **supabase**, then **Authenticate**, and sign in to Supabase in the browser.
+3. Redémarrez Claude Code (`/exit`, puis `claude`). Tapez `/mcp`, choisissez **supabase**, puis **Authenticate**, et connectez-vous à Supabase dans le navigateur.
 
-With another coding agent, use the same address. Supabase's guide shows how to add it to each one: https://supabase.com/docs/guides/getting-started/mcp
+Avec un autre agent de code, utilisez la même adresse. Le guide de Supabase montre comment l'ajouter à chacun d'eux : https://supabase.com/docs/guides/getting-started/mcp
 
 ### Plan
 
-Start a fresh session (`/clear` in Claude Code), then:
+Démarrez une nouvelle session (`/clear` dans Claude Code), puis :
 
 ````
-Create docs/changes/multi-user/intent.md with the text below. Then read it with docs/spec.md and ask me about anything unclear, at most three questions. Update the intent with my answers.
+Crée docs/changes/multi-user/intent.md avec le texte ci-dessous. Puis lis-le avec docs/spec.md et interroge-moi sur tout ce qui n'est pas clair, en trois questions au plus. Mets à jour l'intent avec mes réponses.
 
-# Intent: sign-in, search and a user menu
+# Intent : connexion, recherche et menu utilisateur
 
-## Problem
+## Problème
 
-Accountable runs on one computer for one person. A team can't share it, nobody signs in, and there's no quick way to find a record.
+Accountable tourne sur un seul ordinateur, pour une seule personne. Une équipe ne peut pas le partager, personne ne se connecte et il n'y a aucun moyen rapide de trouver un enregistrement.
 
-## Proposed outcome
+## Résultat proposé
 
-A small team shares one Accountable on the web. Everyone signs in and works on the same organizations, contacts and deals, and each record shows who added it. A search box in the top bar finds any organization, contact or deal. A menu under your initials holds the theme, light, dark or system, and signing out.
+Une petite équipe partage un même Accountable sur le web. Chacun se connecte et travaille sur les mêmes organisations, contacts et deals, et chaque enregistrement montre qui l'a ajouté. Un champ de recherche dans la barre du haut trouve n'importe quelle organisation, n'importe quel contact ou n'importe quel deal. Un menu sous vos initiales contient le thème, clair, sombre ou système, et la déconnexion.
 
-## Constraints
+## Contraintes
 
-- The data lives in Postgres on Supabase, still through SQLAlchemy Core. The tests keep their own SQLite databases.
-- Sign-in uses Supabase Auth with an email and password. The browser holds only the publishable key. The backend checks the token on every request and takes the user from it, never from the request.
-- There's no sign-up page. People are added in Supabase's dashboard.
-- The settings live in .env as DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.
-- Each organization, contact, deal and activity records who added it and who last changed it.
-- The end-to-end tests and ui-check sign in without anyone's real password and never touch Supabase. CI needs no secrets.
-- Search ignores case and works the same on SQLite and Postgres.
-- The theme moves from the dark mode button into the menu. System follows the device's setting.
-- Accountable now needs an internet connection, for Supabase. The tests still run without one.
-- The app deploys to Render's free plan as one web service: FastAPI serves the built frontend and the API, migrations run when it starts, and it answers at its onrender.com address. A render.yaml describes it, with the Supabase settings entered in Render, not written in the file.
-- Every unit test, old and new, runs in under a second on this computer, because CI runs on a much slower machine.
-- No new dependencies unless the plan makes the case for one.
+- Les données se trouvent dans Postgres sur Supabase, toujours via SQLAlchemy Core. Les tests gardent leurs propres bases de données SQLite.
+- La connexion utilise Supabase Auth avec un e-mail et un mot de passe. Le navigateur ne détient que la clé publiable. Le backend vérifie le jeton à chaque requête et en tire l'utilisateur, jamais de la requête.
+- Il n'y a pas de page d'inscription. Les personnes sont ajoutées dans le tableau de bord de Supabase.
+- Les paramètres se trouvent dans .env sous les noms DATABASE_URL, SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY.
+- Chaque organisation, contact, deal et activité enregistre qui l'a ajouté et qui l'a modifié en dernier.
+- Les tests de bout en bout et ui-check se connectent sans le vrai mot de passe de quiconque et ne touchent jamais à Supabase. La CI n'a besoin d'aucun secret.
+- La recherche ignore la casse et fonctionne de la même façon sur SQLite et Postgres.
+- Le thème passe du bouton de mode sombre au menu. Système suit le réglage de l'appareil.
+- Accountable a désormais besoin d'une connexion internet, pour Supabase. Les tests tournent toujours sans connexion.
+- L'application se déploie sur le forfait gratuit de Render sous la forme d'un seul service web : FastAPI sert le frontend compilé et l'API, les migrations s'exécutent au démarrage, et l'application répond à son adresse onrender.com. Un fichier render.yaml la décrit, avec les paramètres Supabase saisis dans Render, et non écrits dans le fichier.
+- Chaque test unitaire, ancien ou nouveau, s'exécute en moins d'une seconde sur cet ordinateur, car la CI tourne sur une machine beaucoup plus lente.
+- Aucune nouvelle dépendance, sauf si le plan en justifie une.
 
-## Not in this change
+## Hors de ce changement
 
-- Roles and permissions: everyone can do everything.
-- Moving the data in the local SQLite file to Supabase. Supabase starts with the sample data.
-- Signing in with Google, magic links or a password reset.
+- Les rôles et les permissions : tout le monde peut tout faire.
+- Le transfert vers Supabase des données du fichier SQLite local. Supabase démarre avec les données d'exemple.
+- La connexion avec Google, les liens magiques ou la réinitialisation du mot de passe.
 
-## Success criteria
+## Critères de réussite
 
-1. npm run check passes and never touches Supabase, with or without the settings in .env.
-2. Signed out, every page shows the sign-in screen and every API route refuses. Signed in, everything works as before.
-3. Every record and activity shows who added it.
-4. Search finds an organization, a contact and a deal by part of a name, in any case.
-5. The menu's theme choice is remembered, and System follows the device's setting.
-6. The built app runs on this computer the way Render runs it, signed in against Supabase.
+1. npm run check réussit et ne touche jamais à Supabase, avec ou sans les paramètres dans .env.
+2. Sans être connecté, chaque page affiche l'écran de connexion et chaque route de l'API refuse l'accès. Une fois connecté, tout fonctionne comme avant.
+3. Chaque enregistrement et chaque activité montre qui l'a ajouté.
+4. La recherche trouve une organisation, un contact et un deal à partir d'une partie de leur nom, quelle que soit la casse.
+5. Le choix de thème du menu est mémorisé, et Système suit le réglage de l'appareil.
+6. L'application compilée tourne sur cet ordinateur comme Render la fait tourner, avec une connexion via Supabase.
 ````
 
 ```
@@ -160,10 +160,10 @@ git commit -m "Plan: intent.md agreed"
 
 ### Design
 
-The spec has grown to over 800 lines, so first split it by product area. Your agent then reads only the parts each change needs.
+La spec dépasse maintenant 800 lignes : commencez donc par la découper par domaine du produit. Votre agent ne lit alors que les parties dont chaque changement a besoin.
 
 ```
-Split docs/spec.md by product area. Keep docs/spec.md at the same path as a short summary of the whole product with an index, and move the detail into one file per area in docs/specs/, such as docs/specs/deals.md. Don't change what the spec says, only where it lives. Update AGENTS.md: read docs/spec.md first, then only the area files the current change touches, and keep the files that a change affects up to date in the same change. Update docs/REVIEW.md so its spec checks cover the area files. Don't change any code.
+Découpe docs/spec.md par domaine du produit. Garde docs/spec.md au même chemin, sous la forme d'un court résumé de l'ensemble du produit avec un index, et déplace le détail dans un fichier par domaine dans docs/specs/, comme docs/specs/deals.md. Ne change pas ce que dit la spec, seulement l'endroit où cela se trouve. Mets à jour AGENTS.md : lire d'abord docs/spec.md, puis seulement les fichiers des domaines que touche le changement en cours, et tenir à jour, dans le même changement, les fichiers qu'il affecte. Mets à jour docs/REVIEW.md pour que ses vérifications de la spec couvrent les fichiers des domaines. Ne modifie aucun code.
 ```
 
 ```
@@ -171,13 +171,13 @@ git add .
 git commit -m "Design: split the spec"
 ```
 
-Now the design for the change:
+Maintenant, la conception du changement :
 
 ```
-Read docs/changes/multi-user/intent.md and update docs/spec.md and the area files in docs/specs/ so they describe the product with this change, as it will be once it's merged. Add an area file if the change needs one. Use the brand skill. List any concerns at the top of your reply.
+Lis docs/changes/multi-user/intent.md et mets à jour docs/spec.md et les fichiers des domaines dans docs/specs/ pour qu'ils décrivent le produit avec ce changement, tel qu'il sera une fois fusionné. Ajoute un fichier de domaine si le changement en a besoin. Utilise le skill brand. Liste tes éventuelles réserves en haut de ta réponse.
 ```
 
-Resolve the concerns, then read the changes in VS Code's Source Control view. That diff is your design.
+Réglez les réserves, puis lisez les modifications dans la vue Source Control de VS Code. Ce diff est votre conception.
 
 ```
 git add .
@@ -187,7 +187,7 @@ git commit -m "Design: the spec"
 ### Build
 
 ```
-Read docs/changes/multi-user/intent.md and docs/spec.md and write docs/changes/multi-user/plan.md with four sections: Files that change, Order of work, Risks and Proof. Order the work in phases: sign-in and the database first, then search, then the user menu. In Files that change, group the files by part, so that each part could be built by a different agent without two of them editing the same file. Proof lists the unit and end-to-end tests. Don't write any code yet.
+Lis docs/changes/multi-user/intent.md et docs/spec.md et écris docs/changes/multi-user/plan.md avec quatre sections : Fichiers modifiés, Ordre des travaux, Risques et Preuves. Organise les travaux en phases : d'abord la connexion et la base de données, puis la recherche, puis le menu utilisateur. Dans Fichiers modifiés, regroupe les fichiers par partie, pour que chaque partie puisse être construite par un agent différent sans que deux d'entre eux modifient le même fichier. La section Preuves liste les tests unitaires et de bout en bout. N'écris pas encore de code.
 ```
 
 ```
@@ -195,10 +195,10 @@ git add .
 git commit -m "Build: plan.md"
 ```
 
-Start a fresh session (`/clear` in Claude Code), then:
+Démarrez une nouvelle session (`/clear` dans Claude Code), puis :
 
 ```
-Implement docs/changes/multi-user/plan.md, following its order of work. Write the tests in its Proof section and run them as you go. Leave the commits to me.
+Implémente docs/changes/multi-user/plan.md, en suivant son ordre des travaux. Écris les tests de sa section Preuves et lance-les au fur et à mesure. Laisse-moi faire les commits.
 ```
 
 ```
@@ -209,24 +209,24 @@ git commit -m "Build: sign-in, search and the user menu"
 ### Test
 
 ```
-Run npm run check and fix failures until it passes. Then use the ui-check subagent to check every page signed in, and show me its report and the screenshots.
+Lance npm run check et corrige les échecs jusqu'à ce qu'il réussisse. Puis utilise le subagent ui-check pour vérifier chaque page en étant connecté, et montre-moi son rapport et les captures d'écran.
 ```
 
-If ui-check found problems that this change caused, have your agent fix them:
+Si ui-check a trouvé des problèmes causés par ce changement, faites-les corriger par votre agent :
 
 ```
-Fix the problems ui-check found that this change caused, then run npm run check.
+Corrige les problèmes trouvés par ui-check que ce changement a causés, puis lance npm run check.
 ```
 
-Run `npm run check` yourself. Then try the app two ways:
+Lancez `npm run check` vous-même. Puis essayez l'application de deux façons :
 
-- `npm run dev` runs it on this computer with the sample data, and you sign in as one of the made-up teammates.
-- `npm start` runs it the way Render will, against your Supabase project. Sign in as the user you added and go through the success criteria in the intent. Press Ctrl+C to stop it.
+- `npm run dev` la lance sur cet ordinateur avec les données d'exemple, et vous vous connectez en tant que l'un des coéquipiers fictifs.
+- `npm start` la lance comme le fera Render, avec votre projet Supabase. Connectez-vous avec l'utilisateur que vous avez ajouté et passez en revue les critères de réussite de l'intent. Appuyez sur Ctrl+C pour l'arrêter.
 
-Once `npm start` has run, your tables are in Supabase. Have your agent check them:
+Une fois que `npm start` a tourné, vos tables sont dans Supabase. Demandez à votre agent de les vérifier :
 
 ```
-Use the Supabase MCP server to check the live database: list its tables, confirm that row-level security is on for every table, and run Supabase's security advisors. Report only.
+Utilise le serveur MCP Supabase pour vérifier la base de données en production : liste ses tables, confirme que la sécurité au niveau des lignes (row-level security) est activée pour chaque table, et lance les Security Advisors de Supabase. Rends compte seulement.
 ```
 
 ```
@@ -234,33 +234,33 @@ git add .
 git commit -m "Test: checks and ui-check"
 ```
 
-If git says there's nothing to commit, carry on.
+Si git indique qu'il n'y a rien à valider, continuez.
 
 ### Deploy
 
-Start a fresh session, then:
+Démarrez une nouvelle session, puis :
 
 ```
-Use the reviewer subagent to review this branch against main. Report only, skip style.
+Utilise le subagent reviewer pour relire cette branche par rapport à main. Rends compte seulement, ignore le style.
 ```
 
-Then, in the same session, have your agent fix the Important findings:
+Puis, dans la même session, faites corriger les constats Importants par votre agent :
 
 ```
-Fix the Important findings from the review. Run npm run check when you're done. Leave the commits to me.
+Corrige les constats Importants de la revue. Lance npm run check quand tu as terminé. Laisse-moi faire les commits.
 ```
 
-Then open `render.yaml` and check that its `region` is the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't change it later.
+Ouvrez ensuite `render.yaml` et vérifiez que sa `region` est la région Render la plus proche de votre projet Supabase : `oregon`, `ohio`, `virginia`, `frankfurt` ou `singapore`. Render ne peut pas la changer par la suite.
 
 ```
 git add .
 git commit -m "Deploy: review fixes"
 ```
 
-In the same session:
+Dans la même session :
 
 ```
-Follow docs/IMPROVE.md for this change. Leave the commits to me.
+Suis docs/IMPROVE.md pour ce changement. Laisse-moi faire les commits.
 ```
 
 ```
@@ -268,16 +268,16 @@ git add .
 git commit -m "Deploy: harness improved"
 ```
 
-If you have Codex as well, a second review from a different company's model can catch what the first missed. Open a second terminal window in the `accountable` folder and run `codex`. Then give it this prompt, at a time when nothing else is running the tests. It takes several minutes:
+Si vous avez aussi Codex, une deuxième revue par le modèle d'une autre entreprise peut détecter ce que la première a manqué. Ouvrez une deuxième fenêtre de terminal dans le dossier `accountable` et lancez `codex`. Donnez-lui ensuite ce prompt, à un moment où rien d'autre ne lance les tests. Cela prend plusieurs minutes :
 
 ```
-Review this branch against main with docs/REVIEW.md. Write your findings to docs/INDEPENDENT_REVIEW.md and don't change anything else. Skip style.
+Relis cette branche par rapport à main avec docs/REVIEW.md. Écris tes constats dans docs/INDEPENDENT_REVIEW.md et ne modifie rien d'autre. Ignore le style.
 ```
 
-Then, back in your coding agent's session:
+Puis, de retour dans la session de votre agent de code :
 
 ```
-Fix the Important findings in docs/INDEPENDENT_REVIEW.md. Run npm run check when you're done. Leave the commits to me.
+Corrige les constats Importants de docs/INDEPENDENT_REVIEW.md. Lance npm run check quand tu as terminé. Laisse-moi faire les commits.
 ```
 
 ```
@@ -285,16 +285,16 @@ git add .
 git commit -m "Deploy: independent review"
 ```
 
-Then push the branch to your fork:
+Faites ensuite un push de la branche vers votre fork :
 
 ```
 git push fork multi-user
 ```
 
-Wait for the **Actions** tab. If the run fails, open it and copy the error:
+Attendez l'onglet **Actions**. Si l'exécution échoue, ouvrez-la et copiez l'erreur :
 
 ```
-The CI run failed with this error: [paste the error]. Find the root cause, fix it and run npm run check. Leave the commits to me.
+L'exécution de la CI a échoué avec cette erreur : [collez l'erreur]. Trouve la cause racine, corrige-la et lance npm run check. Laisse-moi faire les commits.
 ```
 
 ```
@@ -303,7 +303,7 @@ git commit -m "Deploy: CI fix"
 git push fork multi-user
 ```
 
-When the run passes, merge into `main` and push it to your fork. Render deploys your fork's `main`, and CI runs on it first:
+Quand l'exécution réussit, fusionnez dans `main` et faites-en un push vers votre fork. Render déploie le `main` de votre fork, et la CI s'exécute d'abord dessus :
 
 ```
 git checkout main
@@ -312,23 +312,23 @@ git branch -d multi-user
 git push fork main
 ```
 
-### Set up Render
+### Configurer Render
 
-1. Sign up at https://render.com with your GitHub account. The free plan is enough.
-2. Click **New**, then **Blueprint**, and connect GitHub. When GitHub asks which repositories Render can see, choose **Only select repositories** and pick your fork of `accountable`.
-3. Click **Connect** beside your fork, give the Blueprint a name and choose the `main` branch. Render reads `render.yaml` and asks for the three Supabase values: paste the same ones as in your `.env`.
-4. Click **Deploy Blueprint**. Render builds the app and deploys it. From now on, each push to your fork's `main` deploys once CI passes.
+1. Inscrivez-vous sur https://render.com avec votre compte GitHub. Le forfait gratuit suffit.
+2. Cliquez sur **New**, puis sur **Blueprint**, et connectez GitHub. Quand GitHub demande quels dépôts Render peut voir, choisissez **Only select repositories** et sélectionnez votre fork de `accountable`.
+3. Cliquez sur **Connect** à côté de votre fork, donnez un nom au Blueprint et choisissez la branche `main`. Render lit `render.yaml` et demande les trois valeurs Supabase : collez les mêmes que dans votre `.env`.
+4. Cliquez sur **Deploy Blueprint**. Render compile l'application et la déploie. Désormais, chaque push vers le `main` de votre fork est déployé une fois la CI réussie.
 
-### Live on Render
+### En ligne sur Render
 
-Open the address Render shows, ending in `onrender.com`, and sign in as your Supabase user. On the free plan the app goes to sleep after 15 minutes without visits, and the next visit takes about a minute to wake it.
+Ouvrez l'adresse affichée par Render, qui se termine par `onrender.com`, et connectez-vous avec votre utilisateur Supabase. Avec le forfait gratuit, l'application se met en veille après 15 minutes sans visite, et la visite suivante met environ une minute à la réveiller.
 
 ### Maintain
 
-Use the live app for a while. Then:
+Utilisez l'application en ligne pendant un moment. Ensuite :
 
 ```
-Here's what I noticed using the app: [your notes]. Add these to docs/STATUS.md under Ideas for later, one line each.
+Voici ce que j'ai remarqué en utilisant l'application : [vos notes]. Ajoute ces points à docs/STATUS.md sous « Idées pour plus tard », une ligne chacun.
 ```
 
 ```

@@ -39,6 +39,13 @@ Elles tiennent dans un seul fichier, `data/accountable.db`, hors de git. Il est 
 
 Les deux derniers sont déclarés dans `.claude/settings.json` : les autres agents de code ne les lancent pas.
 
+## Subagents
+
+Claude Code dispose de deux subagents de projet, dans `.claude/agents/`. Les deux tournent sur Sonnet et rendent compte sans modifier le code :
+
+- **`reviewer`** : relit une branche ou un commit selon `docs/REVIEW.md` et classe ses constats par gravité.
+- **`ui-check`** : ouvre chaque écran de l'application déjà démarrée, avec le serveur MCP Playwright, et le compare au skill `brand` et à `docs/spec.md`. Ses captures vont dans `.playwright-mcp/`, hors de git. Il n'enregistre et ne supprime aucune donnée.
+
 ## CI
 
 `.github/workflows/ci.yml` s'exécute sur GitHub à chaque push, sur toutes les branches. Le job `check` cherche d'abord des secrets dans tout l'historique avec gitleaks, puis lance `npm run check` avec le Chrome du runner. Si un test Playwright échoue, le rapport est à télécharger sur la page de l'exécution, sous le nom `playwright-report` : un dossier pour les parcours, un pour la qualité.
