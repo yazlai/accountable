@@ -1,4 +1,4 @@
-Ce projet utilisera la pile technique générale suivante :
+Ce projet utilise la pile technique générale suivante :
 
 1. Node.js 26, la version LTS actuelle (la 24 ou une version ultérieure fonctionne) / TypeScript pour le frontend, avec React et Vite, dans `frontend/`
 2. Python 3.12 pour le backend avec uv, avec FastAPI, dans `backend/`, avec `pyproject.toml` et `uv.lock` à la racine du dépôt
@@ -20,7 +20,7 @@ Les commandes sont des scripts npm dans un `package.json` à la racine du dépô
 
 `docs/STATUS.md` dit comment lancer l'application. `README.md` est le guide du cours lui-même : laissez-le tel quel.
 
-Les tests couvriront :
+Les tests couvrent :
 
 1. Les tests unitaires du frontend, avec Vitest
 2. Les tests unitaires du backend, avec pytest
