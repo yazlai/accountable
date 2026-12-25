@@ -21,7 +21,7 @@ export function WonDealsBarChart({ months }: { months: Month[] }) {
           <YAxis hide domain={[0, (max: number) => Math.max(max, 2)]} />
           <Tooltip
             content={<MonthTooltip format={format} />}
-            cursor={{ fill: 'var(--page)', radius: 8 }}
+            cursor={{ fill: 'var(--page)', stroke: 'var(--chart-cursor)', radius: 8 }}
             isAnimationActive={false}
           />
           <Bar

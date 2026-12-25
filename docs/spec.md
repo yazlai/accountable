@@ -227,11 +227,13 @@ Les variantes foncées servent aux petits textes et aux boutons, car le blanc su
 | Fond de page | `#04232E` |
 | Panneaux, cartes et fenêtres | Noir `#000000` |
 | Colonnes du pipeline, boutons neutres et survols | `#0B3543`, plus clair que la page |
+| Listes déroulantes | `#0B3543`, option survolée `#124557` : une liste noire se confondrait avec la fenêtre noire |
+| Voile derrière une fenêtre, ombre d'une carte déplacée | `#124557` translucide, plus clair que la page, pour que le noir s'en détache |
 | Texte | Sea Mist `#CDD8DB` |
 | Texte discret | `#9DB2B9` |
 | Action principale et section active | Sea Green `#06D6A0`, texte Midnight, comme en mode clair |
 | Petits textes et courbe en Sea Green | `#06D6A0`, sans variante foncée |
-| Focus | `#4DB8DB`, Cerulean éclairci |
+| Focus | `#4DB8DB`, Cerulean éclairci ; `#0E7490` sur un message temporaire |
 | Alerte, retard, suppression : fonds | `#C9264F`, texte blanc, comme en mode clair |
 | Alerte, retard, suppression : textes et contours de champ | `#FF7D9B`, Raspberry éclairci |
 

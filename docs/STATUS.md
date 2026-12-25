@@ -26,7 +26,7 @@ Elles tiennent dans un seul fichier, `data/accountable.db`, hors de git. Il est 
 ## Ce qui est fait
 
 - **Backend** (`backend/`) : organisations, contacts, affaires, déplacements du pipeline, activités et relances, tableau de bord, données d'exemple, sécurité locale.
-- **Frontend** (`frontend/`) : les cinq sections et les pages de chaque enregistrement, selon la maquette 1 et la charte.
+- **Frontend** (`frontend/`) : les cinq sections et les pages de chaque enregistrement, selon la maquette 1 et la charte, en mode clair ou sombre.
 - **Tests** : pytest, Vitest, puis Playwright dans Chrome, avec contrôle de l'accessibilité, de la rapidité, des débordements, des erreurs de console et des requêtes vers internet.
 - **Contrôles** (`npm run check`) : Prettier, ESLint, ruff, ty, `tsc`, gitleaks, complexité de 15 au plus, et 80 % de couverture au moins par les tests unitaires de chaque côté.
 - **Amélioration du harness** (`docs/IMPROVE.md`) : procédure à suivre à l'étape Deploy, avant la fusion.
@@ -53,10 +53,17 @@ Faites le 23/12/2026 sous Linux (WSL2), Node.js 26 et Chrome 159 :
 - redémarrage, puis parcours d'un commercial dans Chrome, dans un environnement coupé d'internet, sans erreur de console ;
 - captures de chaque écran, comparées à la maquette 1 et à la charte, à 1440, 1280 et 1024 px.
 
+Faites le 25/12/2026 pour le mode sombre, dans Chrome à 1280 px :
+
+- mode clair comparé pixel par pixel à l'état d'avant le changement, sur 34 écrans et états, bouton de bascule masqué : aucun écart ;
+- mode sombre relu à l'œil sur ces mêmes états : survols, focus, fenêtres, listes, bulles, messages et carte en déplacement. Captures dans `docs/changes/dark-mode/`.
+
 **Non essayé :** Mac et Windows. Les scripts évitent toute syntaxe propre à un système, mais les trois commandes restent à y essayer.
 
 ## À savoir
 
+- Les couleurs des deux modes sont dans `frontend/src/styles/tokens.css`, et nulle part ailleurs. La clé du choix mémorisé est écrite dans `frontend/index.html` et `frontend/src/lib/theme.ts` : changez-les ensemble.
+- Deux onglets déjà ouverts ne se synchronisent pas : le second prend le nouveau mode au rechargement.
 - Une fenêtre ne se ferme pas pendant un enregistrement ou une suppression, pour qu'un échec y soit toujours signalé. Une modification n'envoie que les champs changés depuis l'ouverture du formulaire, même si la page derrière s'est rechargée.
 - `npm run dev` et les tests de bout en bout servent l'interface compilée. En mode développement, le tableau de bord mettait 1 à 2 s à s'afficher, au-dessus de la limite d'une seconde. Après un changement du frontend, relancez `npm run dev`, ou utilisez `npm run dev:live`.
 - Les champs de date sont ceux du navigateur : ils suivent la langue de Chrome. Dans un Chrome en anglais, la saisie s'affiche en mois/jour/année. Partout ailleurs, les dates sont au format français.

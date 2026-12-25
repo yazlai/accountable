@@ -46,7 +46,7 @@ svg {
   flex: none;
 }
 :focus-visible {
-  outline: 3px solid var(--cerulean-dark);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--radius-small);
 }
@@ -90,6 +90,8 @@ svg {
 }
 .sidebar {
   padding: 28px 12px 28px 20px;
+  display: flex;
+  flex-direction: column;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -100,22 +102,29 @@ svg {
   letter-spacing: -0.03em;
   padding: 0 12px 26px;
 }
-.sidebar nav a {
+.sidebar nav a,
+.theme-toggle {
   display: flex;
   align-items: center;
   gap: 11px;
   padding: 10px 12px;
   border-radius: var(--radius-control);
-  margin-bottom: 3px;
   font-weight: 500;
   color: var(--ink-soft);
 }
-.sidebar nav a:hover {
+.sidebar nav a {
+  margin-bottom: 3px;
+}
+.theme-toggle {
+  margin-top: auto;
+}
+.sidebar nav a:hover,
+.theme-toggle:hover {
   background: var(--sunken);
 }
 .sidebar nav a[aria-current] {
   background: var(--green);
-  color: var(--ink);
+  color: var(--on-accent);
   font-weight: 600;
 }
 main:focus {

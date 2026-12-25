@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { Toaster } from 'sonner'
 import { createQueryClient } from './api/queries'
+import { ThemeToggle } from './components/ThemeToggle'
 import { NotFound } from './components/states'
 import { ContactPage } from './contacts/ContactPage'
 import { ContactsTable } from './contacts/ContactsTable'
@@ -37,6 +38,7 @@ function Layout() {
               </NavLink>
             ))}
           </nav>
+          <ThemeToggle />
         </aside>
         <main tabIndex={-1}>
           <Outlet />

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { dialog, inDays, names, row } from './helpers.ts'
+import { choose, dialog, inDays, names, row, save } from './helpers.ts'
 
 /** Chaque écran, avec un contenu qui prouve que ses données sont affichées. */
 const SCREENS: [path: string, content: (page: Page) => Locator][] = [
@@ -94,31 +94,68 @@ async function expectAccessible(page: Page, where: string, ignoredRules: string[
   expect(summary, where).toEqual([])
 }
 
-test('chaque écran est accessible, contrastes compris', async ({ page }) => {
-  for (const [path, content] of SCREENS) {
-    await page.goto(path)
-    await content(page).first().waitFor()
-    await expectAccessible(page, path)
-  }
-})
+/** Attend la fin de l'apparition, qui fausse les contrastes, puis garde le message ouvert en le survolant. */
+async function expectAccessibleMessage(page: Page, text: string) {
+  const message = page.locator('.toast[data-mounted="true"]').filter({ hasText: text })
+  await message.hover()
+  await message.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((a) => a.finished)))
+  await expectAccessible(page, text)
+  await expect(message).toBeVisible()
+}
 
-test('les fenêtres sont accessibles', async ({ page, allowStatus }) => {
-  allowStatus(422)
-  await page.goto('/affaires')
-  await page.getByRole('button', { name: 'Nouvelle affaire' }).click()
-  await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
-  await expect(dialog(page).getByText('Saisissez un nom.')).toBeVisible()
-  await expectAccessible(page, 'formulaire en erreur')
-  await dialog(page).getByRole('combobox', { name: 'Étape' }).click()
-  await expect(page.getByRole('listbox')).toBeVisible()
-  // Une liste déroulante ouverte s'affiche par-dessus la page, hors de ses régions : c'est voulu.
-  await expectAccessible(page, 'liste ouverte', ['region'])
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Supprimer Gestion des stocks' }).click()
-  await expect(page.getByRole('alertdialog')).toBeVisible()
-  await expectAccessible(page, 'suppression')
-})
+for (const theme of ['clair', 'sombre']) {
+  const applyTheme = async (page: Page) => {
+    if (theme === 'sombre') await page.getByRole('button', { name: 'Mode sombre' }).click()
+    await expect(page.locator('html[data-theme="dark"]')).toHaveCount(theme === 'sombre' ? 1 : 0)
+  }
+
+  test(`chaque écran est accessible, contrastes compris, en mode ${theme}`, async ({ page }) => {
+    await applyTheme(page)
+    for (const [path, content] of SCREENS) {
+      await page.goto(path)
+      await content(page).first().waitFor()
+      await expectAccessible(page, path)
+    }
+  })
+
+  test(`les messages temporaires sont accessibles en mode ${theme}`, async ({ page, allowStatus }) => {
+    await applyTheme(page)
+    await page.goto('/affaires/8')
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click()
+    await choose(page, 'Étape', 'Négociation')
+    await save(page)
+    await expect(page.getByRole('button', { name: 'Modifier la date' })).toBeVisible()
+    await expectAccessibleMessage(page, 'Affaire modifiée.')
+    await expectAccessibleMessage(page, 'Affaire rouverte.')
+
+    allowStatus(500)
+    await page.route('**/api/activities/*', (route) =>
+      route.fulfill({ status: 500, json: { errors: { request: "Une erreur est survenue. Rien n'a été enregistré." } } }),
+    )
+    await page.goto('/')
+    await page.getByRole('checkbox').first().click()
+    await expectAccessibleMessage(page, "La relance n'a pas été modifiée.")
+  })
+
+  test(`les fenêtres sont accessibles en mode ${theme}`, async ({ page, allowStatus }) => {
+    await applyTheme(page)
+    allowStatus(422)
+    await page.goto('/affaires')
+    await page.getByRole('button', { name: 'Nouvelle affaire' }).click()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialog(page).getByText('Saisissez un nom.')).toBeVisible()
+    await expectAccessible(page, 'formulaire en erreur')
+    await dialog(page).getByRole('combobox', { name: 'Étape' }).click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    // Une liste déroulante ouverte s'affiche par-dessus la page, hors de ses régions : c'est voulu.
+    await expectAccessible(page, 'liste ouverte', ['region'])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Supprimer Gestion des stocks' }).click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await expectAccessible(page, 'suppression')
+  })
+}
 
 test('ajouter et supprimer un contact au clavier seul', async ({ page }) => {
   await page.goto('/contacts')

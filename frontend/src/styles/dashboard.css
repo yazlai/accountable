@@ -35,8 +35,8 @@
   display: grid;
   padding: 7px 11px;
   border-radius: 8px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   font-size: 13px;
 }
 
@@ -110,7 +110,7 @@
 .feed-date.late {
   display: grid;
   justify-items: end;
-  color: var(--alert);
+  color: var(--alert-text);
   font-weight: 600;
 }
 .late-label {

@@ -53,6 +53,14 @@ test('l’accueil est le tableau de bord, et Retour y ramène', async () => {
   await waitFor(() => expect(active()).toHaveTextContent('Tableau de bord'))
 })
 
+test.each(['/', '/organisations', '/contacts', '/affaires', '/pipeline', '/inconnue'])(
+  'le bouton de changement de mode est présent sur %s',
+  async (path) => {
+    await visit(path)
+    expect(screen.getByRole('button', { name: 'Mode sombre' })).toBeVisible()
+  },
+)
+
 test('une adresse inconnue le dit et mène au tableau de bord', async () => {
   await visit('/inconnue')
   expect(screen.getByText("Cette page n'existe pas.")).toBeVisible()

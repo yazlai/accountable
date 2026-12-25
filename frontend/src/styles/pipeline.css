@@ -67,7 +67,7 @@
 }
 .deal-card.floating {
   cursor: grabbing;
-  box-shadow: 0 10px 28px rgb(4 35 46 / 24%);
+  box-shadow: var(--shadow-card);
 }
 .deal-card .overdue {
   margin-top: 8px;
