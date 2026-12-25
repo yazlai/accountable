@@ -64,7 +64,7 @@ export async function runEndToEndTests() {
   const playwright = (name, project) =>
     check(name, node, [bin('@playwright/test/cli.js'), 'test', `--project=${project}`], {
       live: true,
-      // Un dossier chacun : sinon, le second rapport HTML, écrit en CI, effacerait le premier.
+      // Un dossier chacun : sinon, le second rapport HTML, écrit si CI est définie, effacerait le premier.
       env: { PLAYWRIGHT_HTML_OUTPUT_DIR: path.join(ROOT, 'playwright-report', project) },
     })
   return [await playwright('Playwright, parcours', 'parcours'), await playwright('Playwright, qualité', 'qualite')]

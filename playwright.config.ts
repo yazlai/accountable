@@ -7,7 +7,7 @@ export default defineConfig({
   workers: 4,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // En CI, un rapport HTML en plus, téléversé en cas d'échec (.github/workflows/ci.yml).
+  // Si la variable CI est définie, un rapport HTML en plus. La CI du dépôt ne lance pas ces tests.
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   timeout: 30_000,
   use: {

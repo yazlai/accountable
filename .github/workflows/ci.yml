@@ -1,4 +1,4 @@
-# ce workflow est exécuté sur chaque push, pour vérifier que le dépôt ne contient pas de secrets et que les tests passent
+# ce workflow est exécuté sur chaque push, pour vérifier que le dépôt ne contient pas de secrets et que les contrôles passent, sans les tests de bout en bout
 name: CI
 
 on:
@@ -42,13 +42,5 @@ jobs:
         with:
           version: latest
 
-      # Installe les dépendances, puis lance tout. Playwright utilise le Google Chrome du runner.
-      - run: npm run check
-
-      - name: Téléverser le rapport Playwright
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore # L'échec peut précéder les tests de bout en bout.
+      # Installe les dépendances, puis lance tout sauf les tests de bout en bout.
+      - run: npm run check:quick

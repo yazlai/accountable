@@ -48,7 +48,7 @@ Claude Code dispose de deux subagents de projet, dans `.claude/agents/`. Les deu
 
 ## CI
 
-`.github/workflows/ci.yml` s'exécute sur GitHub à chaque push, sur toutes les branches. Le job `check` cherche d'abord des secrets dans tout l'historique avec gitleaks, puis lance `npm run check` avec le Chrome du runner. Si un test Playwright échoue, le rapport est à télécharger sur la page de l'exécution, sous le nom `playwright-report` : un dossier pour les parcours, un pour la qualité.
+`.github/workflows/ci.yml` s'exécute sur GitHub à chaque push, sur toutes les branches. Le job `check` cherche d'abord des secrets dans tout l'historique avec gitleaks, puis lance `npm run check:quick`. Les tests de bout en bout n'y tournent pas, car ils prenaient la plus grande partie du temps : lancez `npm run check` sur votre ordinateur avant de fusionner.
 
 La version de gitleaks et son empreinte SHA-256 sont fixées dans ce fichier : changez-les ensemble.
 
