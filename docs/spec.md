@@ -241,7 +241,7 @@ Ces textes dépassent 4,5:1 sur la page, sur les panneaux et sur `#0B3543`. Un t
 
 **Étapes :** Nouvelle en Sea Green, Qualifiée en Marigold, Proposition en Coral, Négociation en Cerulean, Gagnée en Midnight avec une coche, Perdue en gris neutre. En mode sombre, Gagnée passe en Sea Mist avec une coche Midnight, et Perdue en gris plus foncé, `#6B7D85` ; les autres étapes ne changent pas. Le nom de l'étape est toujours écrit, et Raspberry est réservé aux alertes.
 
-**Graphiques.** Les valeurs sont écrites sur les graphiques ou à côté, car plusieurs couleurs de la charte sont pâles sur blanc. La courbe utilise le Sea Green foncé en mode clair, et Sea Green en mode sombre. Les barres ont la couleur du texte : Midnight en mode clair, Sea Mist en mode sombre.
+**Graphiques.** Les valeurs sont écrites sur les graphiques ou à côté, car plusieurs couleurs de la charte sont pâles sur blanc. La courbe utilise le Sea Green foncé en mode clair, et Sea Green en mode sombre. Les barres ont la couleur du texte : Midnight en mode clair, Sea Mist en mode sombre. Au survol, le mois prend la couleur de la page, avec un contour gris `#CCCCCC` en mode clair et `#124557` en mode sombre.
 
 **Surfaces.** Panneaux arrondis, sans contour, dans les deux modes. Les bulles des graphiques et les messages temporaires contrastent avec la page : texte blanc sur Midnight en mode clair, texte Midnight sur Sea Mist en mode sombre. Un message d'erreur est en texte blanc sur `#C9264F` dans les deux modes. Pas de bordure sur un seul côté, pas de ligne en haut de page, pas de dégradé décoratif. Les lignes des tableaux se distinguent par l'espacement et le survol.
 

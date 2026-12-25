@@ -26,6 +26,7 @@ Objectif et critères de réussite : `intent.md`. Comportement et couleurs : `do
 | `frontend/index.html` | Petit script dans `<head>`, avant tout affichage : si le choix mémorisé est « sombre », il pose l'attribut. Il ignore un stockage indisponible |
 | `frontend/src/App.tsx` | `ThemeToggle` dans la barre latérale, après la navigation |
 | `frontend/src/App.test.tsx` | Le bouton est présent dans chaque section |
+| `frontend/src/dashboard/WonDealsBarChart.tsx` | Contour de la barre survolée : token à la place du gris par défaut de Recharts |
 | `frontend/src/styles/tokens.css` | Nouveaux tokens, puis bloc `:root[data-theme='dark']` avec les valeurs sombres et `color-scheme: dark` pour les champs de date et les barres de défilement |
 | `frontend/src/styles/base.css` | Bouton en bas de la barre latérale ; texte de la section active |
 | `frontend/src/styles/components.css` | Couleurs en dur remplacées par des tokens ; textes sur fond vif, alertes, étiquettes, listes et messages |
@@ -47,6 +48,8 @@ Aujourd'hui, `--ink` et `--alert` ont plusieurs rôles qui se séparent en mode 
 | `--on-inverse` | Texte sur `--inverse`, coche de Gagnée | `#fff` | `#073b4c` |
 | `--alert-text` | Textes et contours d'alerte | `#c9264f` | `#ff7d9b` |
 | `--focus` | Contour du focus | `#0e7490` | `#4db8db` |
+| `--focus-on-inverse` | Contour du focus sur `--inverse` | `#0e7490` | `#0e7490` |
+| `--chart-cursor` | Contour du survol des barres | `#ccc` | `#124557` |
 | `--status-qualified`, `--status-customer` | Fond des étiquettes | `#ffe9bd`, `#c8f5e8` | Identiques |
 | `--menu`, `--menu-highlight` | Liste déroulante et option survolée | `#fff`, `#e3ebed` | `#0b3543`, `#124557` |
 | `--overlay`, `--shadow-card`, `--shadow-menu` | Voile et ombres | Valeurs actuelles | À régler à l'écran |
