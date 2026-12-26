@@ -177,7 +177,7 @@ test('au clavier, dans sa colonne, seule la place change', async () => {
   await waitFor(() => expect(writes).toEqual([{ request: 'POST /deals/1/move', body: { stage: 'new', position: 1 } }]))
 })
 
-test('Échap annule, et reposer la carte à sa place n’enregistre rien', async () => {
+test('Échap annule le déplacement', async () => {
   const { writes } = await open()
   await take('Refonte')
   await press('ArrowRight')
@@ -185,7 +185,11 @@ test('Échap annule, et reposer la carte à sa place n’enregistre rien', async
   await press('Escape')
   expect(cards('Nouvelle')).toEqual(['Refonte', 'Contrat'])
   expect(screen.getByText("Déplacement annulé. Refonte n'a pas bougé.")).toBeInTheDocument()
+  expect(writes).toEqual([])
+})
 
+test('reposer la carte à sa place n’enregistre rien', async () => {
+  const { writes } = await open()
   await take('Refonte')
   await press('Space')
   expect(cards('Nouvelle')).toEqual(['Refonte', 'Contrat'])

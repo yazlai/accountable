@@ -3,13 +3,14 @@
 from dataclasses import asdict
 
 from fastapi import APIRouter
-from sqlalchemy import Connection, select
+from sqlalchemy import Connection, case, select
 
 from . import clock, responses
+from .auth import Author
 from .db import Db
 from .deal_rules import DealState, next_state, place, stage_change_text
 from .errors import NotFound
-from .queries import check_link, delete_record, insert_record, list_deals, only, timeline
+from .queries import check_link, delete_record, insert_record, list_deals, only, timeline, update_record
 from .schema import activities, contacts, deals, organizations
 from .stages import Stage
 from .validation import DealCreate, DealMove, DealUpdate, RecordId
@@ -31,10 +32,10 @@ def _column(conn: Connection, stage: Stage) -> list[int]:
 
 def _number(conn: Connection, column: list[int]) -> None:
     """Donne aux affaires d'une colonne les places 0, 1, 2… dans cet ordre."""
-    for position, deal_id in enumerate(column):
-        conn.execute(
-            deals.update().where(deals.c.id == deal_id, deals.c.position != position).values(position=position)
-        )
+    if not column:
+        return
+    place_of = case({deal_id: position for position, deal_id in enumerate(column)}, value=deals.c.id)
+    conn.execute(deals.update().where(deals.c.id.in_(column), deals.c.position != place_of).values(position=place_of))
 
 
 def _check_links(conn: Connection, sent: dict) -> None:
@@ -48,7 +49,7 @@ def _columns(sent: dict) -> dict:
     return {column: sent[field] for field, column in names.items() if field in sent}
 
 
-def _change(conn: Connection, deal_id: int, sent: dict, position: int | None = None) -> None:
+def _change(conn: Connection, deal_id: int, sent: dict, author: str, position: int | None = None) -> None:
     """Modifie une affaire. `position` est sa place voulue ; sinon elle ne bouge que si l'étape change."""
     row = conn.execute(select(deals).where(deals.c.id == deal_id)).one_or_none()
     if row is None:
@@ -60,17 +61,17 @@ def _change(conn: Connection, deal_id: int, sent: dict, position: int | None = N
         Stage(row.lost_from_stage) if row.lost_from_stage else None,
     )
     after = next_state(before, sent, clock.today())
-    conn.execute(deals.update().where(deals.c.id == deal_id).values({**_columns(sent), **asdict(after)}))
+    if sent:
+        update_record(conn, deals, deal_id, {**_columns(sent), **asdict(after)}, author)
 
     if after.stage != before.stage:
-        conn.execute(
-            activities.insert().values(
-                type="stage_change",
-                deal_id=deal_id,
-                description=stage_change_text(before.stage, after.stage),
-                occurred_at=clock.now(),
-            )
-        )
+        entry = {
+            "type": "stage_change",
+            "deal_id": deal_id,
+            "description": stage_change_text(before.stage, after.stage),
+            "occurred_at": clock.now(),
+        }
+        insert_record(conn, activities, entry, author)
         _number(conn, _column(conn, before.stage))
         position = position or 0  # depuis le formulaire, l'affaire arrive en haut de la colonne
     if position is not None:
@@ -84,13 +85,13 @@ def list_all(db: Db):
 
 
 @router.post("", response_model=responses.DealPage, status_code=201)
-def create(body: DealCreate, db: Db):
+def create(body: DealCreate, author: Author, db: Db):
     sent = body.sent()
     with db.write() as conn:
         _check_links(conn, sent)
         state = next_state(None, sent, clock.today())
         values = {"value_cents": 0, **_columns(sent), **asdict(state), "position": 0}
-        deal_id = insert_record(conn, deals, values)
+        deal_id = insert_record(conn, deals, values, author)
         _number(conn, place(_column(conn, state.stage), deal_id, 0))
         return get_page(conn, deal_id)
 
@@ -102,18 +103,18 @@ def read(deal_id: RecordId, db: Db):
 
 
 @router.patch("/{deal_id}", response_model=responses.DealPage)
-def update(deal_id: RecordId, body: DealUpdate, db: Db):
+def update(deal_id: RecordId, body: DealUpdate, author: Author, db: Db):
     sent = body.sent()
     with db.write() as conn:
         _check_links(conn, sent)
-        _change(conn, deal_id, sent)
+        _change(conn, deal_id, sent, author)
         return get_page(conn, deal_id)
 
 
 @router.post("/{deal_id}/move", response_model=responses.DealPage)
-def move(deal_id: RecordId, body: DealMove, db: Db):
+def move(deal_id: RecordId, body: DealMove, author: Author, db: Db):
     with db.write() as conn:
-        _change(conn, deal_id, {"stage": body.stage}, body.position)
+        _change(conn, deal_id, {"stage": body.stage}, author, body.position)
         return get_page(conn, deal_id)
 
 

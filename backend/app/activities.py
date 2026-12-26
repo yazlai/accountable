@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection, select
 
 from . import responses
+from .auth import Author
 from .db import Db
 from .errors import FieldError, NotFound
 from .queries import check_link, delete_record, fetch_activities, insert_record, only, select_activities, update_record
@@ -27,7 +28,7 @@ def _editable(conn: Connection, activity_id: int):
 
 
 @router.post("", response_model=responses.Activity, status_code=201)
-def create(body: ActivityCreate, db: Db):
+def create(body: ActivityCreate, author: Author, db: Db):
     values = body.model_dump()
     if (body.contact_id is None) == (body.deal_id is None):
         raise FieldError("contact_id", "Rattachez l'activité à un contact ou à une affaire.")
@@ -35,18 +36,18 @@ def create(body: ActivityCreate, db: Db):
     with db.write() as conn:
         check_link(conn, values, "contact_id", contacts)
         check_link(conn, values, "deal_id", deals)
-        return get_activity(conn, insert_record(conn, activities, values))
+        return get_activity(conn, insert_record(conn, activities, values, author))
 
 
 @router.patch("/{activity_id}", response_model=responses.Activity)
-def update(activity_id: RecordId, body: ActivityUpdate, db: Db):
+def update(activity_id: RecordId, body: ActivityUpdate, author: Author, db: Db):
     values = body.sent()
     with db.write() as conn:
         row = _editable(conn, activity_id)
         # « Faite » n'existe que s'il y a une date de relance.
         if values.get("follow_up_date", row.follow_up_date) is None:
             values["done"] = False
-        update_record(conn, activities, activity_id, values)
+        update_record(conn, activities, activity_id, values, author)
         return get_activity(conn, activity_id)
 
 

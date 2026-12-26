@@ -17,6 +17,7 @@ def test_create_and_read(client, insert):
     expected = {
         **fields,
         "id": created.json()["id"],
+        "created_by": "Marie Dupont",
         "organization": {"id": novalys, "name": "Novalys"},
         "deal_count": 0,
         "activity_count": 0,

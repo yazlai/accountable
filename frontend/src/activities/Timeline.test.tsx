@@ -17,6 +17,7 @@ const activity = (id: number, description: string, fields: Partial<Activity> = {
   is_overdue: false,
   contact: null,
   deal: null,
+  created_by: 'Marie Dupont',
   ...fields,
 })
 const open = (activities: Activity[], parent: ActivityParent = { contact_id: 7 }) =>
@@ -44,6 +45,13 @@ test('une entrée montre son type, sa date, son heure et sa relance en retard', 
   expect(entry.getByText('14:30')).toBeVisible()
   expect(entry.getByText('20/12/2026')).toBeVisible()
   expect(entry.getByText('En retard')).toBeVisible()
+})
+
+test('chaque entrée montre son auteur, changements d’étape compris', () => {
+  open([activity(1, 'Devis'), activity(2, 'Passée à Gagnée', { type: 'stage_change', created_by: 'Karim Benali' })])
+  const [call, change] = screen.getAllByRole('listitem')
+  expect(within(call!).getByText('par Marie Dupont')).toBeVisible()
+  expect(within(change!).getByText('par Karim Benali')).toBeVisible()
 })
 
 test('le nom de l’affaire figure sur la page du contact, pas sur celle de l’affaire', () => {

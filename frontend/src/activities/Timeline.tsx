@@ -88,6 +88,7 @@ function Entry({
               {deal.name}
             </Link>
           )}
+          <span className="timeline-author">par {activity.created_by}</span>
         </p>
         {followUp && (
           <p className="timeline-follow-up">

@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import { DeleteDialog } from '../components/DeleteDialog'
 import { QueryView } from '../components/states'
 import { contact, deal, fakeServer, organization, show } from '../test/helpers'
-import { useContact, useContacts, useDeal, useDelete, useOrganization, useSaveContact } from './queries'
+import { useContact, useContacts, useDeal, useDelete, useMe, useOrganization, useSaveContact } from './queries'
 
 const ContactNames = () => (
   <QueryView query={useContacts()}>
@@ -98,4 +98,28 @@ test('chaque page charge son propre enregistrement', async () => {
   show(<Names />)
   expect(await screen.findByText('Novalys')).toBeVisible()
   expect(await screen.findByText('Entrepôt')).toBeVisible()
+})
+
+test('la personne connectée n’est demandée qu’une fois, même après un ajout', async () => {
+  const Name = () => <QueryView query={useMe()}>{({ name }) => <p>{name}</p>}</QueryView>
+  const me = { name: 'Marie Dupont', initials: 'MD', email: 'marie.dupont@entreprise.example' }
+  fakeServer({ 'GET /me': [200, me], 'GET /contacts': [200, []] })
+  show(
+    <>
+      <Name />
+      <ContactNames />
+      <AddContact />
+    </>,
+  )
+  expect(await screen.findByText('Marie Dupont')).toBeVisible()
+
+  const alix = contact(2, 'Alix Morel')
+  fakeServer({
+    'POST /contacts': [201, alix],
+    'GET /contacts': [200, [alix]],
+    'GET /me': [200, { ...me, name: 'Une autre personne' }],
+  })
+  await userEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+  expect(await screen.findByText('Liste : Alix Morel')).toBeVisible()
+  expect(screen.getByText('Marie Dupont')).toBeVisible()
 })

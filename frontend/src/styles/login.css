@@ -1,0 +1,21 @@
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+.login .panel {
+  width: min(400px, 100%);
+  padding: 32px;
+}
+.login form {
+  display: grid;
+  gap: 16px;
+  margin-top: 26px;
+}
+.login .error {
+  margin-top: 0;
+}
+.login .button {
+  margin-top: 6px;
+}

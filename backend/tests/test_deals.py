@@ -27,6 +27,7 @@ def test_create_and_read(client, insert, deal):
     created = deal(organization_id=novalys, contact_id=camille, value="1 234,56", close_date="2027-02-01").data
     assert created == {
         "id": created["id"],
+        "created_by": "Marie Dupont",
         "name": "Entrepôt",
         "stage": "new",
         "value_cents": 123456,

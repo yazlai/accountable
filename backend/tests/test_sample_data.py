@@ -3,7 +3,6 @@ from datetime import datetime
 
 import pytest
 from app import sample_data
-from app.schema import metadata
 from app.stages import Stage
 from app.validation import ContactCreate, OrganizationCreate
 
@@ -94,14 +93,22 @@ def test_stage_changes_match_the_deals(data):
             assert before == deal["lost_from_stage"].label
 
 
-def test_data_passes_the_rules_of_the_api_and_of_the_database(data, db):
+def test_every_record_has_the_same_author(data):
+    authors = {(row["created_by"], row["updated_by"]) for rows in data.values() for row in rows}
+    assert authors == {("Données d'exemple", "Données d'exemple")}
+
+
+def without_id_and_authors(row):
+    return {column: value for column, value in row.items() if column not in ("id", "created_by", "updated_by")}
+
+
+def test_data_passes_the_rules_of_the_api_and_of_the_database(data, now, db):
     for row in data["organizations"]:
-        assert OrganizationCreate(**{k: v for k, v in row.items() if k != "id"}).website == row["website"]
+        assert OrganizationCreate(**without_id_and_authors(row)).website == row["website"]
     for row in data["contacts"]:
-        ContactCreate(**{k: v for k, v in row.items() if k != "id"})
+        ContactCreate(**without_id_and_authors(row))
     with db.write() as conn:
-        for table in metadata.sorted_tables:
-            conn.execute(table.insert(), data[table.name])
+        sample_data.insert(conn, now)
 
 
 def test_people_and_companies_are_fictional(data):

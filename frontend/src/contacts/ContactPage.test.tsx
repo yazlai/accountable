@@ -51,6 +51,7 @@ test('montre les champs, l’organisation, les affaires et la chronologie', asyn
   expect(screen.getByText('Client')).toBeVisible()
   expect(screen.getByText('Directrice')).toBeVisible()
   expect(screen.getByText('01 23 45 67 89')).toBeVisible()
+  expect(screen.getByText('Ajouté par').nextElementSibling).toHaveTextContent(/^Marie Dupont$/)
   expect(screen.getByRole('link', { name: 'camille@novalys.fr' })).toHaveAttribute('href', 'mailto:camille@novalys.fr')
   expect(screen.getByRole('link', { name: 'Novalys' })).toHaveAttribute('href', '/organisations/2')
   expect(screen.getByRole('link', { name: 'Entrepôt' })).toHaveAttribute('href', '/affaires/5')
@@ -61,7 +62,13 @@ test('montre les champs, l’organisation, les affaires et la chronologie', asyn
 test('un champ vide affiche un tiret', async () => {
   open({ ...contact(1, 'Camille Roy'), deals: [], activities: [] })
   await screen.findByRole('heading', { name: 'Camille Roy' })
-  expect(screen.getAllByRole('definition').map((field) => field.textContent)).toEqual(['–', '–', '–', '–'])
+  expect(screen.getAllByRole('definition').map((field) => field.textContent)).toEqual([
+    '–',
+    '–',
+    '–',
+    '–',
+    'Marie Dupont',
+  ])
   expect(screen.getByText('Aucune affaire.')).toBeVisible()
 })
 

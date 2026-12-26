@@ -17,6 +17,7 @@ const activity = (id: number, fields: Partial<Activity> = {}): Activity => ({
   is_overdue: false,
   contact: { id: 7, name: 'Camille Roy' },
   deal: null,
+  created_by: 'Marie Dupont',
   ...fields,
 })
 const followUp = (id: number, fields: Partial<Activity> = {}) =>
@@ -130,6 +131,14 @@ test('l’activité récente renvoie vers son affaire ou son contact', async () 
   expect(within(change!).getByRole('img', { name: "Changement d'étape" })).toBeVisible()
   expect(change).toHaveTextContent('20/12/2026')
   expect(within(email!).getByRole('link', { name: 'Camille Roy' })).toHaveAttribute('href', '/contacts/7')
+})
+
+test('chaque relance et chaque activité récente montre son auteur', async () => {
+  open({ follow_ups: [followUp(1)], recent_activities: [activity(2, { created_by: 'Karim Benali' })] })
+  const [relance] = await items('Relances')
+  const [recent] = await items('Activité récente')
+  expect(within(relance!).getByText('par Marie Dupont')).toBeVisible()
+  expect(within(recent!).getByText('par Karim Benali')).toBeVisible()
 })
 
 test('sans relance ni activité, chaque liste le dit', async () => {

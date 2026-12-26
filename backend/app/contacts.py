@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection
 
 from . import responses
+from .auth import Author
 from .db import Db
 from .queries import check_link, delete_record, insert_record, list_contacts, list_deals, only, timeline, update_record
 from .schema import contacts, deals, organizations
@@ -29,11 +30,11 @@ def list_all(db: Db):
 
 
 @router.post("", response_model=responses.ContactPage, status_code=201)
-def create(body: ContactCreate, db: Db):
+def create(body: ContactCreate, author: Author, db: Db):
     values = body.model_dump()
     with db.write() as conn:
         check_link(conn, values, "organization_id", organizations)
-        return get_page(conn, insert_record(conn, contacts, values))
+        return get_page(conn, insert_record(conn, contacts, values, author))
 
 
 @router.get("/{contact_id}", response_model=responses.ContactPage)
@@ -43,11 +44,11 @@ def read(contact_id: RecordId, db: Db):
 
 
 @router.patch("/{contact_id}", response_model=responses.ContactPage)
-def update(contact_id: RecordId, body: ContactUpdate, db: Db):
+def update(contact_id: RecordId, body: ContactUpdate, author: Author, db: Db):
     values = body.sent()
     with db.write() as conn:
         check_link(conn, values, "organization_id", organizations)
-        update_record(conn, contacts, contact_id, values)
+        update_record(conn, contacts, contact_id, values, author)
         return get_page(conn, contact_id)
 
 

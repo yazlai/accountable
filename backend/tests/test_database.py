@@ -1,20 +1,21 @@
 import io
+import traceback
 
+import psycopg
 import pytest
+from app import db as db_module
 from app import sample_data, schema, seed
-from app.config import Settings
-from app.db import Database
+from app.db import Database, DatabaseUnavailable
 from app.main import create_app
-from conftest import NOW, TODAY
-from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from conftest import NOW, TODAY, browser
+from sqlalchemy import func, make_url, select
 from sqlalchemy.exc import IntegrityError
 
 
 @pytest.fixture
-def start(settings: Settings):
+def start(settings, token):
     """Démarre l'application sur la même base, comme `npm run dev`."""
-    return lambda: TestClient(create_app(settings), base_url="http://127.0.0.1:8000")
+    return lambda: browser(create_app(settings), token())
 
 
 def names(client):
@@ -78,13 +79,13 @@ def test_ids_are_never_reused(insert, client):
     assert insert.organization() != first
 
 
-def test_first_start_adds_the_sample_data(start, settings):
-    assert not settings.database.exists()
+def test_first_start_adds_the_sample_data(start, database_file):
+    assert not database_file.exists()
     with start() as client:
         assert len(names(client)) == 6
         assert len(client.get("/api/contacts").json()) == 15
         assert len(client.get("/api/deals").json()) == 14
-    assert [file.name for file in settings.database.parent.iterdir()] == ["test.db"]
+    assert [file.name for file in database_file.parent.iterdir()] == ["test.db"]
 
 
 def test_changes_survive_a_restart(start):
@@ -97,29 +98,10 @@ def test_changes_survive_a_restart(start):
     assert "Maison Solène" not in after
 
 
-def test_an_emptied_database_stays_empty(start):
-    with start() as client:
-        for kind in ("organizations", "contacts", "deals"):
-            for record in client.get(f"/api/{kind}").json():
-                assert client.delete(f"/api/{kind}/{record['id']}").status_code == 204
-    with start() as client:
-        assert [client.get(f"/api/{kind}").json() for kind in ("organizations", "contacts", "deals")] == [[], [], []]
-
-
-def test_an_interrupted_creation_starts_again(settings, monkeypatch, start):
-    with monkeypatch.context() as patch:
-        patch.setattr(sample_data, "build", lambda _now: 1 / 0)
-        with pytest.raises(ZeroDivisionError):
-            seed.create_database(settings.database)
-    assert not settings.database.exists()
-    with start() as client:
-        assert len(names(client)) == 6
-
-
 @pytest.fixture
 def command(settings, monkeypatch):
     """`npm run seed`, avec une réponse tapée au clavier."""
-    monkeypatch.setenv("ACCOUNTABLE_DB", str(settings.database))
+    monkeypatch.setenv("DATABASE_URL", str(settings.database_url))
 
     def run(*arguments, typed=""):
         monkeypatch.setattr("sys.stdin", io.StringIO(typed))
@@ -150,7 +132,7 @@ def test_reset_while_the_application_runs(command, start, arguments):
 
 def test_reset_creates_a_missing_database(command, settings):
     assert command("--yes") == 0
-    database = Database(settings.database)
+    database = Database(settings.database_url)
     with database.read() as conn:
         assert conn.scalar(select(func.count()).select_from(schema.activities)) == 30
         latest = conn.scalar(select(func.max(schema.activities.c.occurred_at)))
@@ -165,3 +147,50 @@ def test_a_failed_reset_changes_nothing(command, start, monkeypatch):
         with pytest.raises(ZeroDivisionError):
             command("--yes")
         assert "Ajoutée" in names(client)
+
+
+POSTGRES_URL = "postgresql://equipe:tres-secret@base.example:5432/postgres"
+
+
+@pytest.fixture
+def no_connection(monkeypatch):
+    """Échoue si le code essaie de se connecter à Postgres."""
+
+    def refuse(*_arguments, **_options):
+        pytest.fail("Tentative de connexion à Postgres.")
+
+    monkeypatch.setattr("psycopg.connect", refuse)
+    monkeypatch.setattr("psycopg.Connection.connect", refuse)
+
+
+@pytest.mark.parametrize("scheme", ["postgresql", "postgres", "postgresql+psycopg"])
+@pytest.mark.parametrize("arguments", [[], ["--yes"]])
+def test_reset_refuses_postgres(monkeypatch, capsys, no_connection, scheme, arguments):
+    monkeypatch.setenv("DATABASE_URL", POSTGRES_URL.replace("postgresql", scheme))
+    monkeypatch.setattr("sys.stdin", io.StringIO("oui\n"))
+    assert seed.main(arguments) == 1
+    printed = capsys.readouterr()
+    assert "Refusé" in printed.out
+    assert "tres-secret" not in printed.out + printed.err
+
+
+def test_postgres_connection_is_encrypted_and_limited(monkeypatch):
+    options = {}
+    monkeypatch.setattr(db_module, "create_engine", lambda _url, **given: options.update(given))
+    Database(make_url(POSTGRES_URL))
+    assert options["connect_args"]["sslmode"] == "require"
+    assert options["pool_pre_ping"] is True
+    assert (options["pool_size"], options["max_overflow"]) == (5, 0)
+
+
+def test_an_unreachable_database_shows_no_setting(monkeypatch):
+    def fail(*_arguments, **_options):
+        raise psycopg.OperationalError("connection to base.example failed for user equipe")
+
+    monkeypatch.setattr("psycopg.connect", fail)
+    monkeypatch.setattr("psycopg.Connection.connect", fail)
+    database = Database(make_url(POSTGRES_URL).set(drivername="postgresql+psycopg"))
+    with pytest.raises(DatabaseUnavailable) as raised, database.read():
+        pass
+    shown = "".join(traceback.format_exception(raised.value))
+    assert not any(secret in shown for secret in ("base.example", "equipe", "tres-secret"))

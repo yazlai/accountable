@@ -9,6 +9,19 @@ from .stages import Stage
 from .validation import ContactStatus
 
 
+class Config(BaseModel):
+    """Ce que l'écran de connexion doit savoir. Rien de secret : la clé est publiable."""
+
+    supabase_url: str
+    supabase_publishable_key: str
+
+
+class Me(BaseModel):
+    name: str
+    initials: str
+    email: str
+
+
 class Link(BaseModel):
     id: int
     name: str
@@ -24,6 +37,7 @@ class Activity(BaseModel):
     is_overdue: bool
     contact: Link | None
     deal: Link | None
+    created_by: str
 
 
 class Deal(BaseModel):
@@ -39,6 +53,7 @@ class Deal(BaseModel):
     contact: Link | None
     activity_count: int
     is_overdue: bool
+    created_by: str
 
 
 class DealPage(Deal):
@@ -55,6 +70,7 @@ class Contact(BaseModel):
     organization: Link | None
     deal_count: int
     activity_count: int
+    created_by: str
 
 
 class ContactPage(Contact):
@@ -71,6 +87,7 @@ class Organization(BaseModel):
     contact_count: int
     deal_count: int
     open_value_cents: int
+    created_by: str
 
 
 class OrganizationPage(Organization):

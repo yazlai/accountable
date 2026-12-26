@@ -60,6 +60,7 @@ function Content({ deal }: { deal: Data }) {
                 </Link>
               ),
             },
+            { label: 'Ajouté par', value: deal.created_by },
           ]}
         />
         <Timeline activities={deal.activities} parent={{ deal_id: deal.id }} />

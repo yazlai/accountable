@@ -5,54 +5,54 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { PUBLISHABLE_KEY, startFakeAuth } from '../scripts/fake-auth.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BACKEND = path.join(ROOT, 'backend')
 /** L'interface compilée pour les tests par `build.ts`, à part de celle de `npm run dev`. */
 export const DIST = path.join(ROOT, 'node_modules', '.accountable-e2e-dist')
-const USER_DATABASE = path.join(ROOT, 'data', 'accountable.db')
 // Python est lancé directement, sans uv, pour pouvoir l'arrêter de la même façon sur tous les systèmes.
 const PYTHON = path.join(ROOT, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
 
-/** L'application complète, avec des ports et une base réservés à un processus de test. */
+/** L'application complète et son faux Supabase Auth, avec un port et une base réservés à un processus de test. */
 export class TestServer {
   readonly url: string
-  private readonly apiUrl: string
   private readonly folder = mkdtempSync(path.join(tmpdir(), 'accountable-e2e-'))
   private readonly env: NodeJS.ProcessEnv
   private backend?: ChildProcess
-  private frontend?: ChildProcess
 
-  constructor(index: number) {
-    const database = path.join(this.folder, 'test.db')
-    if (path.resolve(database) === USER_DATABASE) {
-      throw new Error('Les tests refusent de toucher à data/accountable.db.')
-    }
-    this.url = `http://127.0.0.1:${5300 + index}`
-    this.apiUrl = `http://127.0.0.1:${8300 + index}`
+  private constructor(
+    index: number,
+    private readonly auth: Awaited<ReturnType<typeof startFakeAuth>>,
+  ) {
+    const port = String(5300 + index)
+    this.url = `http://127.0.0.1:${port}`
+    // Les réglages imposés ici l'emportent sur ceux de l'ordinateur : les tests n'atteignent jamais Supabase.
     this.env = {
       ...process.env,
       PYTHONUTF8: '1',
-      ACCOUNTABLE_DB: database,
-      ACCOUNTABLE_API_PORT: String(8300 + index),
-      ACCOUNTABLE_WEB_PORT: String(5300 + index),
+      DATABASE_URL: `sqlite:///${path.join(this.folder, 'test.db')}`,
+      SUPABASE_URL: auth.url,
+      SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
+      ACCOUNTABLE_API_PORT: port,
+      ACCOUNTABLE_WEB_PORT: port,
       ACCOUNTABLE_DIST: DIST,
-      ACCOUNTABLE_VITE_CACHE: path.join(ROOT, 'node_modules', `.vite-e2e-${index}`),
     }
   }
 
-  async start() {
-    this.frontend = spawn(
-      process.execPath,
-      [path.join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--logLevel', 'silent'],
-      { cwd: path.join(ROOT, 'frontend'), env: this.env, stdio: 'inherit' },
-    )
-    await Promise.all([this.startBackend(), waitFor(this.url)])
+  static async start(index: number) {
+    const server = new TestServer(index, await startFakeAuth())
+    await server.startBackend()
+    return server
+  }
+
+  get authUrl() {
+    return this.auth.url
   }
 
   async startBackend() {
     this.backend = spawn(PYTHON, ['-m', 'app.main'], { cwd: BACKEND, env: this.env, stdio: 'inherit' })
-    await waitFor(`${this.apiUrl}/api/health`)
+    await waitFor(`${this.url}/api/health`)
   }
 
   async stopBackend() {
@@ -70,7 +70,7 @@ export class TestServer {
   }
 
   async stop() {
-    await Promise.all([stop(this.backend), stop(this.frontend)])
+    await Promise.all([this.stopBackend(), this.auth.stop()])
     rmSync(this.folder, { recursive: true, force: true })
   }
 }

@@ -199,6 +199,9 @@ Démarrez une nouvelle session (`/clear` dans Claude Code), puis :
 
 ```
 Implémente docs/changes/multi-user/plan.md, en suivant son ordre des travaux. Écris les tests de sa section Preuves et lance-les au fur et à mesure. Laisse-moi faire les commits.
+
+version avec agent-team: 
+Crée une équipe d'agents pour implémenter docs/changes/multi-users/plan.md, en suivant son ordre de travail, avec un coéquipier pour chaque partie de sa liste de fichiers modifiés. Chaque coéquipier ne modifie que ses propres fichiers. Fais-leur écrire les tests de la section « Proof » (Preuve) du plan et les lancer au fur et à mesure. Un seul coéquipier à la fois lance npm run check ou les tests de bout en bout, car ils utilisent des ports fixes. Si un test expire pendant que d'autres contrôles tournent, relance-le seul avant de le considérer comme un échec. Laisse-moi les commits.
 ```
 
 ```

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { Toaster } from 'sonner'
 import { createQueryClient } from './api/queries'
+import { AuthGate } from './auth/AuthGate'
 import { ThemeToggle } from './components/ThemeToggle'
 import { NotFound } from './components/states'
 import { ContactPage } from './contacts/ContactPage'
@@ -77,7 +78,9 @@ export function App() {
   const [queryClient] = useState(createQueryClient)
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AuthGate>
+        <RouterProvider router={router} />
+      </AuthGate>
     </QueryClientProvider>
   )
 }

@@ -18,6 +18,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Config */
+        get: operations["config_api_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations": {
         parameters: {
             query?: never;
@@ -226,6 +260,8 @@ export interface components {
             is_overdue: boolean;
             contact: components["schemas"]["Link"] | null;
             deal: components["schemas"]["Link"] | null;
+            /** Created By */
+            created_by: string;
         };
         /** ActivityCreate */
         ActivityCreate: {
@@ -279,6 +315,16 @@ export interface components {
              */
             done?: boolean;
         };
+        /**
+         * Config
+         * @description Ce que l'écran de connexion doit savoir. Rien de secret : la clé est publiable.
+         */
+        Config: {
+            /** Supabase Url */
+            supabase_url: string;
+            /** Supabase Publishable Key */
+            supabase_publishable_key: string;
+        };
         /** Contact */
         Contact: {
             /** Id */
@@ -301,6 +347,8 @@ export interface components {
             deal_count: number;
             /** Activity Count */
             activity_count: number;
+            /** Created By */
+            created_by: string;
         };
         /** ContactCreate */
         ContactCreate: {
@@ -352,6 +400,8 @@ export interface components {
             deal_count: number;
             /** Activity Count */
             activity_count: number;
+            /** Created By */
+            created_by: string;
             /** Deals */
             deals: components["schemas"]["Deal"][];
             /** Activities */
@@ -422,6 +472,8 @@ export interface components {
             activity_count: number;
             /** Is Overdue */
             is_overdue: boolean;
+            /** Created By */
+            created_by: string;
         };
         /** DealCreate */
         DealCreate: {
@@ -474,6 +526,8 @@ export interface components {
             activity_count: number;
             /** Is Overdue */
             is_overdue: boolean;
+            /** Created By */
+            created_by: string;
             /** Activities */
             activities: components["schemas"]["Activity"][];
         };
@@ -532,6 +586,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Me */
+        Me: {
+            /** Name */
+            name: string;
+            /** Initials */
+            initials: string;
+            /** Email */
+            email: string;
+        };
         /** Month */
         Month: {
             /** Month */
@@ -559,6 +622,8 @@ export interface components {
             deal_count: number;
             /** Open Value Cents */
             open_value_cents: number;
+            /** Created By */
+            created_by: string;
         };
         /** OrganizationCreate */
         OrganizationCreate: {
@@ -598,6 +663,8 @@ export interface components {
             deal_count: number;
             /** Open Value Cents */
             open_value_cents: number;
+            /** Created By */
+            created_by: string;
             /** Contacts */
             contacts: components["schemas"]["Contact"][];
             /** Deals */
@@ -671,6 +738,46 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    config_api_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Config"];
+                };
+            };
+        };
+    };
+    read_api_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
                 };
             };
         };

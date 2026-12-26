@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
-import { fakeServer } from './test/helpers'
+import { authConfig, fakeServer, storeSession } from './test/helpers'
 
 const dashboard = {
   key_figures: { won_value_cents: 0, won_count: 0, open_value_cents: 0, expected_value_cents: 0 },
@@ -21,13 +21,16 @@ const visit = (path: string) =>
 beforeEach(async () => {
   // jsdom ne sait pas faire défiler la page.
   vi.stubGlobal('scrollTo', () => {})
+  storeSession()
   fakeServer({
+    'GET /config': [200, authConfig],
     'GET /dashboard': [200, dashboard],
     'GET /organizations': [200, []],
     'GET /contacts': [200, []],
     'GET /deals': [200, []],
   })
   render(<App />)
+  await screen.findByRole('navigation', { name: 'Sections' })
   await visit('/')
 })
 

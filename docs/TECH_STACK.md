@@ -29,3 +29,5 @@ Les tests couvrent :
 Les contrôles de code utilisent Prettier et ESLint pour le frontend, ruff et ty pour le backend, et gitleaks pour les secrets. lefthook les lance avant chaque commit, sans les tests. GitHub Actions lance `npm run check:quick` à chaque push, donc sans les tests de bout en bout.
 
 Les tests utilisent leur propre base de données : les lancer ne modifie donc jamais vos données.
+
+Lancer claude avec deux modes au choix : "claude-team" OU "claude"

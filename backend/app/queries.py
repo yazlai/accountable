@@ -16,11 +16,17 @@ from sqlalchemy import (
 )
 
 from . import clock
+from .auth import display_name
 from .errors import FieldError, NotFound
 from .schema import activities, contacts, deals, organizations
 from .stages import OPEN_STAGES, Stage
 
 STAGE_ORDER = case({stage.value: stage.rank for stage in Stage}, value=deals.c.stage)
+
+
+def _fields(row: Row) -> dict:
+    """Les colonnes lues, avec le nom affiché de l'auteur au lieu de son e-mail."""
+    return {**row._mapping, "created_by": display_name(row.created_by)}
 
 
 def link(row: Row, name: str) -> dict | None:
@@ -45,7 +51,7 @@ def list_organizations(conn: Connection, *where: ColumnElement[bool]) -> list[di
         _count(deals, deals.c.organization_id, organizations).label("deal_count"),
         open_value.label("open_value_cents"),
     )
-    return [dict(row._mapping) for row in conn.execute(query.where(*where).order_by(organizations.c.id))]
+    return [_fields(row) for row in conn.execute(query.where(*where).order_by(organizations.c.id))]
 
 
 def list_contacts(conn: Connection, *where: ColumnElement[bool]) -> list[dict]:
@@ -56,7 +62,7 @@ def list_contacts(conn: Connection, *where: ColumnElement[bool]) -> list[dict]:
         _count(activities, activities.c.contact_id, contacts).label("activity_count"),
     ).select_from(contacts.outerjoin(organizations))
     rows = conn.execute(query.where(*where).order_by(contacts.c.id))
-    return [{**row._mapping, "organization": link(row, "organization")} for row in rows]
+    return [{**_fields(row), "organization": link(row, "organization")} for row in rows]
 
 
 def list_deals(conn: Connection, *where: ColumnElement[bool]) -> list[dict]:
@@ -73,7 +79,7 @@ def list_deals(conn: Connection, *where: ColumnElement[bool]) -> list[dict]:
     today = clock.today()
     return [
         {
-            **row._mapping,
+            **_fields(row),
             "organization": link(row, "organization"),
             "contact": link(row, "contact"),
             "is_overdue": Stage(row.stage).is_open and row.close_date is not None and row.close_date < today,
@@ -102,7 +108,7 @@ def fetch_activities(conn: Connection, query: Select) -> list[dict]:
     today = clock.today()
     return [
         {
-            **row._mapping,
+            **_fields(row),
             "contact": link(row, "contact"),
             "deal": link(row, "deal"),
             "is_overdue": row.follow_up_date is not None and not row.done and row.follow_up_date < today,
@@ -136,14 +142,16 @@ def check_link(conn: Connection, values: dict, field: str, table: Table) -> None
         raise FieldError(field, messages[field])
 
 
-def insert_record(conn: Connection, table: Table, values: dict) -> int:
-    """Ajoute un enregistrement et renvoie son identifiant."""
-    return conn.execute(table.insert().values(values).returning(table.c.id)).scalar_one()
+def insert_record(conn: Connection, table: Table, values: dict, author: str) -> int:
+    """Ajoute un enregistrement au nom de `author`, un e-mail, et renvoie son identifiant."""
+    signed = {**values, "created_by": author, "updated_by": author}
+    return conn.execute(table.insert().values(signed).returning(table.c.id)).scalar_one()
 
 
-def update_record(conn: Connection, table: Table, record_id: int, values: dict) -> None:
+def update_record(conn: Connection, table: Table, record_id: int, values: dict, author: str) -> None:
     if values:
-        found = conn.execute(table.update().where(table.c.id == record_id).values(values)).rowcount
+        signed = {**values, "updated_by": author}
+        found = conn.execute(table.update().where(table.c.id == record_id).values(signed)).rowcount
     else:
         found = conn.scalar(select(table.c.id).where(table.c.id == record_id))
     if not found:

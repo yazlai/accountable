@@ -6,14 +6,14 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Path
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, NaiveDatetime
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, NaiveDatetime, field_validator
 from pydantic_core import PydanticCustomError
 
 from .schema import MAX_NAME_LENGTH, MAX_VALUE_CENTS
 from .stages import Stage
 
 CUSTOM_ERROR = "accountable"
-MAX_ID = 2**63 - 1
+MAX_ID = 2**31 - 1  # au-delà, Postgres refuserait la requête
 
 NAME_REQUIRED = "Saisissez un nom."
 NAME_TOO_LONG = f"Le nom ne peut pas dépasser {MAX_NAME_LENGTH} caractères."
@@ -25,6 +25,7 @@ PROBABILITY_INVALID = "La probabilité doit être comprise entre 0 et 100."
 DESCRIPTION_REQUIRED = "Saisissez une description."
 OCCURRED_AT_REQUIRED = "Indiquez la date et l'heure."
 DATE_INVALID = "Indiquez une date valide."
+NULL_CHARACTER = "Ce champ contient un caractère non autorisé."
 
 # Message affiché quand un champ manque ou n'a pas la bonne forme.
 FIELD_MESSAGES = {
@@ -130,6 +131,14 @@ ManualActivityType = Literal["note", "call", "email"]
 
 class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def refuse_null_character(cls, value: object) -> object:
+        """Postgres ne peut pas enregistrer ce caractère, que SQLite accepte."""
+        if isinstance(value, str) and "\0" in value:
+            raise _error(NULL_CHARACTER)
+        return value
 
     def sent(self) -> dict:
         """Les seuls champs envoyés : PATCH laisse les autres tels quels."""

@@ -46,6 +46,7 @@ test('montre les champs, les contacts et les affaires avec leurs liens', async (
   await open()
   expect(screen.getByText('Santé')).toBeVisible()
   expect(screen.getByText('Client fidèle')).toBeVisible()
+  expect(screen.getByText('Ajouté par').nextElementSibling).toHaveTextContent(/^Marie Dupont$/)
   expect(screen.getByRole('link', { name: /novalys\.fr/ })).toHaveAttribute('href', 'https://novalys.fr')
   expect(screen.getByRole('link', { name: 'Alice' })).toHaveAttribute('href', '/contacts/2')
   expect(screen.getByRole('link', { name: 'Audit' })).toHaveAttribute('href', '/affaires/3')

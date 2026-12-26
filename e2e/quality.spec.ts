@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { choose, dialog, inDays, names, row, save } from './helpers.ts'
+import { choose, chooseTheme, dialog, expectAccessible, inDays, names, row, save, THEMES } from './helpers.ts'
 
 /** Chaque écran, avec un contenu qui prouve que ses données sont affichées. */
 const SCREENS: [path: string, content: (page: Page) => Locator][] = [
@@ -88,12 +87,6 @@ test('des contenus très longs ne font pas déborder la page', async ({ page, re
   }
 })
 
-async function expectAccessible(page: Page, where: string, ignoredRules: string[] = []) {
-  const { violations } = await new AxeBuilder({ page }).disableRules(ignoredRules).analyze()
-  const summary = violations.map(({ id, nodes }) => `${id} : ${nodes.map((node) => node.target).join(' | ')}`)
-  expect(summary, where).toEqual([])
-}
-
 /** Attend la fin de l'apparition, qui fausse les contrastes, puis garde le message ouvert en le survolant. */
 async function expectAccessibleMessage(page: Page, text: string) {
   const message = page.locator('.toast[data-mounted="true"]').filter({ hasText: text })
@@ -103,14 +96,9 @@ async function expectAccessibleMessage(page: Page, text: string) {
   await expect(message).toBeVisible()
 }
 
-for (const theme of ['clair', 'sombre']) {
-  const applyTheme = async (page: Page) => {
-    if (theme === 'sombre') await page.getByRole('button', { name: 'Mode sombre' }).click()
-    await expect(page.locator('html[data-theme="dark"]')).toHaveCount(theme === 'sombre' ? 1 : 0)
-  }
-
+for (const theme of THEMES) {
   test(`chaque écran est accessible, contrastes compris, en mode ${theme}`, async ({ page }) => {
-    await applyTheme(page)
+    await chooseTheme(page, theme)
     for (const [path, content] of SCREENS) {
       await page.goto(path)
       await content(page).first().waitFor()
@@ -119,7 +107,7 @@ for (const theme of ['clair', 'sombre']) {
   })
 
   test(`les messages temporaires sont accessibles en mode ${theme}`, async ({ page, allowStatus }) => {
-    await applyTheme(page)
+    await chooseTheme(page, theme)
     await page.goto('/affaires/8')
     await page.getByRole('button', { name: 'Modifier', exact: true }).click()
     await choose(page, 'Étape', 'Négociation')
@@ -138,7 +126,7 @@ for (const theme of ['clair', 'sombre']) {
   })
 
   test(`les fenêtres sont accessibles en mode ${theme}`, async ({ page, allowStatus }) => {
-    await applyTheme(page)
+    await chooseTheme(page, theme)
     allowStatus(422)
     await page.goto('/affaires')
     await page.getByRole('button', { name: 'Nouvelle affaire' }).click()

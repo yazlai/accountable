@@ -6,6 +6,7 @@ def test_create_and_read(client):
     expected = {
         **FIELDS,
         "id": created["id"],
+        "created_by": "Marie Dupont",
         "contact_count": 0,
         "deal_count": 0,
         "open_value_cents": 0,

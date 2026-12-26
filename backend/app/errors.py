@@ -23,8 +23,16 @@ class NotFound(Exception):
         super().__init__(message)
 
 
-def _response(status: int, errors: dict[str, str]) -> JSONResponse:
-    return JSONResponse({"errors": errors}, status_code=status)
+class NotSignedIn(Exception):
+    """Jeton absent ou refusé."""
+
+
+class SignInUnavailable(Exception):
+    """Les clés de Supabase sont injoignables : le jeton n'est ni accepté ni refusé."""
+
+
+def _response(status: int, errors: dict[str, str], headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse({"errors": errors}, status_code=status, headers=headers)
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -36,6 +44,15 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(NotFound)
     def not_found(_request: Request, error: NotFound):
         return _response(404, {"request": str(error)})
+
+    @app.exception_handler(NotSignedIn)
+    def not_signed_in(_request: Request, _error: NotSignedIn):
+        return _response(401, {"request": "Connectez-vous pour continuer."}, {"WWW-Authenticate": "Bearer"})
+
+    @app.exception_handler(SignInUnavailable)
+    def sign_in_unavailable(_request: Request, _error: SignInUnavailable):
+        message = "La connexion ne peut pas être vérifiée pour le moment. Réessayez dans quelques instants."
+        return _response(503, {"request": message})
 
     @app.exception_handler(RequestValidationError)
     def invalid_request(_request: Request, error: RequestValidationError):

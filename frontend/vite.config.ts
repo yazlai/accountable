@@ -6,17 +6,16 @@ const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT ?? 5173)
 
 export default defineConfig({
   plugins: [react()],
-  // Chaque serveur de test a son propre cache : Vite refuse deux serveurs identiques sur le même.
+  // La compilation des tests de bout en bout a son propre cache, pour ne pas gêner `dev:live`.
   cacheDir: process.env.ACCOUNTABLE_VITE_CACHE ?? '../node_modules/.vite',
   build: {
     // Les tests de bout en bout ont leur propre dossier, pour ne pas gêner l'application ouverte.
     outDir: process.env.ACCOUNTABLE_DIST ?? 'dist',
     emptyOutDir: true,
-    // Tout tient dans un fichier, servi par cet ordinateur : sa taille ne ralentit pas l'affichage.
+    // Tout tient dans un fichier, que le navigateur garde ensuite en cache.
     chunkSizeWarningLimit: 2000,
   },
-  // `vite preview` sert la version compilée. L'hôte et le relais de /api sont ceux de `server`.
-  preview: { port: webPort },
+  // Pour `npm run dev:live` seulement. Partout ailleurs, FastAPI sert la version compilée.
   server: {
     host: '127.0.0.1',
     port: webPort,

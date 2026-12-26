@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import Connection
 
 from . import responses
+from .auth import Author
 from .db import Db
 from .queries import delete_record, insert_record, list_contacts, list_deals, list_organizations, only, update_record
 from .schema import contacts, deals, organizations
@@ -27,9 +28,9 @@ def list_all(db: Db):
 
 
 @router.post("", response_model=responses.OrganizationPage, status_code=201)
-def create(body: OrganizationCreate, db: Db):
+def create(body: OrganizationCreate, author: Author, db: Db):
     with db.write() as conn:
-        new_id = insert_record(conn, organizations, body.model_dump())
+        new_id = insert_record(conn, organizations, body.model_dump(), author)
         return get_page(conn, new_id)
 
 
@@ -40,9 +41,9 @@ def read(organization_id: RecordId, db: Db):
 
 
 @router.patch("/{organization_id}", response_model=responses.OrganizationPage)
-def update(organization_id: RecordId, body: OrganizationUpdate, db: Db):
+def update(organization_id: RecordId, body: OrganizationUpdate, author: Author, db: Db):
     with db.write() as conn:
-        update_record(conn, organizations, organization_id, body.sent())
+        update_record(conn, organizations, organization_id, body.sent(), author)
         return get_page(conn, organization_id)
 
 

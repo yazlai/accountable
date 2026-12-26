@@ -1,6 +1,7 @@
 """Les quatre tables et leurs contraintes (spec 2.4)."""
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Column,
@@ -37,6 +38,11 @@ def _name() -> Column:
     return Column("name", String(MAX_NAME_LENGTH), nullable=False)
 
 
+def _authors() -> tuple[Column, Column]:
+    """L'e-mail de qui a ajouté l'enregistrement et de qui l'a modifié en dernier (spec 1.9)."""
+    return Column("created_by", Text, nullable=False), Column("updated_by", Text, nullable=False)
+
+
 def _name_check() -> CheckConstraint:
     return CheckConstraint(f"length(trim(name)) BETWEEN 1 AND {MAX_NAME_LENGTH}", name="name_length")
 
@@ -56,6 +62,7 @@ organizations = Table(
     _text("website"),
     _text("industry"),
     _text("notes"),
+    *_authors(),
     _name_check(),
     sqlite_autoincrement=True,
 )
@@ -70,6 +77,7 @@ contacts = Table(
     _text("job_title"),
     Column("organization_id", ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
     Column("status", String, nullable=False),
+    *_authors(),
     _name_check(),
     _one_of("status", CONTACT_STATUSES),
     sqlite_autoincrement=True,
@@ -83,11 +91,12 @@ deals = Table(
     Column("organization_id", ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
     Column("contact_id", ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
     Column("stage", String, nullable=False),
-    Column("value_cents", Integer, nullable=False),
+    Column("value_cents", BigInteger, nullable=False),
     Column("probability", Integer, nullable=False),
     Column("close_date", Date),
     Column("position", Integer, nullable=False),
     Column("lost_from_stage", String),
+    *_authors(),
     _name_check(),
     _one_of("stage", Stage),
     CheckConstraint(f"value_cents BETWEEN 0 AND {MAX_VALUE_CENTS}", name="value_range"),
@@ -113,6 +122,7 @@ activities = Table(
     Column("occurred_at", DateTime, nullable=False),
     Column("follow_up_date", Date),
     Column("done", Boolean(create_constraint=True, name="done_allowed"), nullable=False, default=False),
+    *_authors(),
     _one_of("type", ACTIVITY_TYPES),
     CheckConstraint("(contact_id IS NULL) <> (deal_id IS NULL)", name="one_parent"),
     CheckConstraint("length(trim(description)) > 0", name="description_present"),

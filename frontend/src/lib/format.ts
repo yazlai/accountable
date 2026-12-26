@@ -2,6 +2,9 @@
 // car JetBrains Mono ne contient pas les premières.
 const withNbsp = (text: string) => text.replaceAll('\u202f', '\u00a0')
 
+// Tout le monde travaille à l'heure de Paris, quel que soit le fuseau de l'appareil.
+const PARIS = 'Europe/Paris'
+
 const amount = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 const roundedAmount = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -35,20 +38,19 @@ export const formatMonth = (month: string) =>
 export const formatLongMonth = (month: string) =>
   new Date(`${month}-01T12:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 
-/** « 23 décembre » */
-export const formatDay = (date: Date) => {
-  const day = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-  return date.getDate() === 1 ? day.replace(/^1(er)? /, '1er ') : day
-}
+/** « 23 décembre », à Paris. */
+export const formatDay = (date: Date) =>
+  date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: PARIS }).replace(/^1(er)? /, '1er ')
 
 /** « 1 résultat », « 3 résultats » */
 export const plural = (count: number, singular: string, many = `${singular}s`) =>
   `${count} ${count > 1 ? many : singular}`
 
-const pad = (value: number) => String(value).padStart(2, '0')
+// Le format suédois est celui de l'API : « 2026-12-23 14:30 ».
+const parisClock = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: PARIS })
 
-/** Aujourd'hui, « 2026-12-23 », à l'heure de l'ordinateur. */
-export const today = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+/** Maintenant à Paris, « 2026-12-23T14:30 ». */
+export const currentMinute = (now = new Date()) => parisClock.format(now).replace(' ', 'T')
 
-/** Maintenant, « 2026-12-23T14:30 ». */
-export const currentMinute = (now = new Date()) => `${today(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+/** Aujourd'hui à Paris, « 2026-12-23 ». */
+export const today = (now = new Date()) => currentMinute(now).slice(0, 10)

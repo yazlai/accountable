@@ -2,6 +2,7 @@ import { QueryClient, type QueryKey, queryOptions, useMutation, useQuery, useQue
 import {
   type Activity,
   type ActivityInput,
+  type Config,
   type Contact,
   type ContactInput,
   type ContactPage,
@@ -9,6 +10,7 @@ import {
   type DealInput,
   type DealPage,
   type DashboardData,
+  type Me,
   type Organization,
   type OrganizationInput,
   type OrganizationPage,
@@ -18,7 +20,7 @@ import {
 export const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
-      // « always » : le serveur est sur cet ordinateur, joignable même sans internet.
+      // « always » : sans réseau, une demande échoue et le signale, au lieu d'attendre en silence.
       queries: { networkMode: 'always', retry: false, refetchOnWindowFocus: 'always' },
       mutations: { networkMode: 'always' },
     },
@@ -32,6 +34,22 @@ const page = <T>(kind: Kind, id: string) =>
   queryOptions({
     queryKey: [kind, id],
     queryFn: ({ signal }) => api<T>('GET', `/${kind}/${encodeURIComponent(id)}`, undefined, signal),
+  })
+
+// « static » : rien à recharger, ces réponses ne changent pas pendant une session.
+export const useConfig = () =>
+  useQuery({
+    queryKey: ['config'],
+    queryFn: ({ signal }) => api<Config>('GET', '/config', undefined, signal),
+    staleTime: 'static',
+  })
+
+/** La personne connectée. */
+export const useMe = () =>
+  useQuery({
+    queryKey: ['me'],
+    queryFn: ({ signal }) => api<Me>('GET', '/me', undefined, signal),
+    staleTime: 'static',
   })
 
 export const useDashboard = () =>

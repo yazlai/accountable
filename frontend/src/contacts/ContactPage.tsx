@@ -53,6 +53,7 @@ function Content({ contact }: { contact: Data }) {
               value: contact.email && <EmailLink email={contact.email} />,
             },
             { label: 'Téléphone', value: contact.phone && <span className="num">{contact.phone}</span> },
+            { label: 'Ajouté par', value: contact.created_by },
           ]}
         />
         <div className="stack">

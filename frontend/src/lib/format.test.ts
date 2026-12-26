@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   currentMinute,
   formatDate,
@@ -43,13 +43,34 @@ test('dates et heures', () => {
   expect(formatTime('2026-12-22T14:30:00')).toBe('14:30')
   expect(formatMonth('2026-12')).toBe('déc.')
   expect(formatLongMonth('2027-01')).toBe('janvier 2027')
-  expect(formatDay(new Date(2026, 11, 23))).toBe('23 décembre')
-  expect(formatDay(new Date(2026, 11, 1))).toBe('1er décembre')
 })
 
-test("date et heure de l'ordinateur, sans décalage horaire", () => {
-  expect(today(new Date(2026, 0, 5, 0, 5))).toBe('2026-01-05')
-  expect(currentMinute(new Date(2026, 0, 5, 23, 59, 58))).toBe('2026-01-05T23:59')
+describe.each(['Pacific/Honolulu', 'Europe/Paris', 'Pacific/Auckland'])('appareil réglé sur %s', (zone) => {
+  beforeEach(() => void vi.stubEnv('TZ', zone))
+  afterEach(() => void vi.unstubAllEnvs())
+
+  test('l’appareil est bien dans ce fuseau', () => {
+    expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone)
+  })
+
+  test.each([
+    ["l'hiver, après minuit à Paris", '2026-01-04T23:05:00Z', '2026-01-05T00:05', '5 janvier'],
+    ["l'hiver, avant minuit à Paris", '2026-01-05T22:59:58Z', '2026-01-05T23:59', '5 janvier'],
+    ["l'été, après minuit à Paris", '2026-06-30T22:05:00Z', '2026-07-01T00:05', '1er juillet'],
+    ["l'été, avant minuit à Paris", '2026-07-01T21:59:58Z', '2026-07-01T23:59', '1er juillet'],
+  ])('%s', (_, instant, minute, day) => {
+    const now = new Date(instant)
+    expect(currentMinute(now)).toBe(minute)
+    expect(today(now)).toBe(minute.slice(0, 10))
+    expect(formatDay(now)).toBe(day)
+  })
+
+  test('une date enregistrée et un mois s’affichent sans décalage', () => {
+    expect(formatDate('2026-12-31T23:30:00')).toBe('31/12/2026')
+    expect(formatTime('2026-12-31T23:30:00')).toBe('23:30')
+    expect(formatMonth('2026-12')).toBe('déc.')
+    expect(formatLongMonth('2027-01')).toBe('janvier 2027')
+  })
 })
 
 test('pluriel', () => {

@@ -38,14 +38,22 @@ const options = () =>
     .getAllByRole('option')
     .map((o) => o.textContent)
 
-test('l’étape règle la probabilité, verrouillée si l’affaire est conclue', async () => {
+test('une nouvelle affaire part de la première étape, sans date', () => {
   open()
   expect(probability()).toHaveValue('10')
+  expect(screen.getByLabelText('Conclusion prévue')).toHaveValue('')
+})
+
+test('une étape ouverte propose sa probabilité, modifiable, sans date', async () => {
+  open()
   await choose('Étape', 'Proposition')
   expect(probability()).toHaveValue('40')
   expect(probability()).not.toHaveAttribute('readonly')
   expect(screen.getByLabelText('Conclusion prévue')).toHaveValue('')
+})
 
+test('conclure verrouille la probabilité et met la date du jour, retirée si l’affaire rouvre', async () => {
+  open(undefined, { stage: 'proposal' })
   await choose('Étape', 'Gagnée')
   expect(probability()).toHaveValue('100')
   expect(probability()).toHaveAttribute('readonly')
@@ -63,7 +71,8 @@ test('revenir à l’étape de départ rend la probabilité et la date de dépar
   await choose('Étape', 'Qualifiée')
   expect(probability()).toHaveValue('35')
   expect(screen.getByLabelText('Conclusion prévue')).toHaveValue('2027-02-01')
-  await userEvent.type(screen.getByLabelText('Nom'), ' bis')
+  await userEvent.click(screen.getByLabelText('Nom'))
+  await userEvent.paste(' bis')
   await save()
   await waitFor(() => expect(writes).toEqual([{ request: 'PATCH /deals/5', body: { name: 'Affaire 5 bis' } }]))
 })

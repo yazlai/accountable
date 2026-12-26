@@ -1,4 +1,6 @@
-"""Sécurité locale (spec 2.5) : un autre site ouvert dans le navigateur ne peut rien modifier."""
+"""Hôtes et origines admis (spec 2.5) : un autre site ouvert dans le navigateur ne peut rien modifier."""
+
+from collections.abc import Iterable
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -12,7 +14,7 @@ def _refuse(status: int, message: str) -> JSONResponse:
     return JSONResponse({"errors": {"request": message}}, status_code=status)
 
 
-def secure(app: FastAPI, allowed_origins: frozenset[str]) -> None:
+def secure(app: FastAPI, allowed_hosts: Iterable[str], allowed_origins: frozenset[str]) -> None:
     @app.middleware("http")
     async def protect_writes(request: Request, call_next):
         if request.method not in READ_METHODS:
@@ -26,4 +28,4 @@ def secure(app: FastAPI, allowed_origins: frozenset[str]) -> None:
         return await call_next(request)
 
     # Ajouté en dernier, donc appliqué en premier.
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(allowed_hosts))

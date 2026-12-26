@@ -60,6 +60,7 @@ test('montre les champs, les liens et le retard', async () => {
   expect(detail('Valeur')).toHaveTextContent('1 234,56 €')
   expect(detail('Probabilité')).toHaveTextContent('40 %')
   expect(detail('Conclusion prévue')).toHaveTextContent('05/11/2026')
+  expect(detail('Ajouté par')).toHaveTextContent(/^Marie Dupont$/)
   expect(screen.getByRole('link', { name: 'Novalys' })).toHaveAttribute('href', '/organisations/1')
   expect(screen.getByRole('link', { name: 'Alice' })).toHaveAttribute('href', '/contacts/2')
 })

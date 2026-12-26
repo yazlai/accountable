@@ -166,7 +166,7 @@ test('un rechargement pendant l’enregistrement ne fait pas revenir la carte', 
   expect(await page.evaluate(() => (window as unknown as { returns: number }).returns)).toBe(0)
 })
 
-test('plusieurs déplacements rapides sont tous conservés', async ({ page }) => {
+test('plusieurs déplacements rapides sont tous conservés', async ({ page, request }) => {
   await page.route('**/api/deals/*/move', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     await route.continue()
@@ -179,7 +179,7 @@ test('plusieurs déplacements rapides sont tous conservés', async ({ page }) =>
   const order = ['Suivi des livraisons', 'Gestion des stocks', 'Déploiement multi-sites', 'Refonte du site de vente', 'Contrat de maintenance annuel']
   await expectCards(page, 'Nouvelle', order)
   await expect.poll(async () => {
-    const deals = (await (await page.request.get('/api/deals')).json()) as { name: string; stage: string }[]
+    const deals = (await (await request.get('/api/deals')).json()) as { name: string; stage: string }[]
     return deals.filter(({ stage }) => stage === 'new').map(({ name }) => name)
   }).toEqual(order)
   await page.reload()

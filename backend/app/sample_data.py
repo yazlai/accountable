@@ -5,8 +5,13 @@ Les dates sont calculées à partir du jour de création, pour que les écrans s
 
 from datetime import date, datetime, time, timedelta
 
+from sqlalchemy import Connection
+
 from .deal_rules import stage_change_text
+from .schema import metadata
 from .stages import Stage
+
+AUTHOR = "Données d'exemple"
 
 ORGANIZATIONS = [
     # nom, site, secteur, notes
@@ -198,7 +203,7 @@ def build(now: datetime) -> dict[str, list[dict]]:
         activity["id"] = activity_id
         activity["occurred_at"] = min(activity["occurred_at"], now)
 
-    return {
+    rows = {
         "organizations": [
             dict(zip(("id", "name", "website", "industry", "notes"), (i, *row), strict=True))
             for i, row in enumerate(ORGANIZATIONS, 1)
@@ -212,6 +217,14 @@ def build(now: datetime) -> dict[str, list[dict]]:
         "deals": deal_rows,
         "activities": history,
     }
+    authors = {"created_by": AUTHOR, "updated_by": AUTHOR}
+    return {table: [{**record, **authors} for record in records] for table, records in rows.items()}
+
+
+def insert(conn: Connection, now: datetime) -> None:
+    rows = build(now)
+    for table in metadata.sorted_tables:  # les tables liées après celles dont elles dépendent
+        conn.execute(table.insert(), rows[table.name])
 
 
 def _activity(type_: str, occurred_at: datetime, description: str, **fields) -> dict:

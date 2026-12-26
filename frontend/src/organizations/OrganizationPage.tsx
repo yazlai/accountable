@@ -37,6 +37,7 @@ function Content({ organization }: { organization: Data }) {
             { label: 'Site web', value: organization.website && <WebsiteLink url={organization.website} /> },
             { label: "Secteur d'activité", value: organization.industry },
             { label: 'Notes', value: organization.notes, className: 'multiline' },
+            { label: 'Ajouté par', value: organization.created_by },
           ]}
         />
         <div className="stack">

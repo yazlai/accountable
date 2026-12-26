@@ -21,7 +21,10 @@ export function FollowUps({ followUps }: { followUps: Activity[] }) {
             <FollowUpCheckbox activity={activity} />
             <div className="feed-body">
               <p>{activity.description}</p>
-              <ActivityLink activity={activity} />
+              <div className="feed-meta">
+                <ActivityLink activity={activity} />
+                <span>par {activity.created_by}</span>
+              </div>
             </div>
             <div className={activity.is_overdue ? 'feed-date late' : 'feed-date'}>
               <span className="num">{formatDate(activity.follow_up_date!)}</span>

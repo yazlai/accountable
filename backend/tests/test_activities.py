@@ -18,6 +18,7 @@ def test_on_a_contact(client, camille):
     created = create(client, contact_id=camille)
     assert created == {
         "id": created["id"],
+        "created_by": "Marie Dupont",
         "type": "call",
         "description": "Point sur le devis",
         "occurred_at": "2026-12-22T14:30:00",

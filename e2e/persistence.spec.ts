@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures.ts'
 import { dialog, names, row, save } from './helpers.ts'
 
-test('les modifications survivent à un redémarrage, puis la réinitialisation les efface', async ({ page, server }) => {
+test('les modifications et la session survivent à un redémarrage, puis la réinitialisation les efface', async ({ page, server }) => {
   await page.goto('/organisations')
   await page.getByRole('button', { name: 'Nouvelle organisation' }).click()
   await dialog(page).getByLabel('Nom').fill('Ajoutée')
@@ -22,7 +22,7 @@ test('les modifications survivent à un redémarrage, puis la réinitialisation 
 })
 
 test('un serveur arrêté est signalé et rien ne paraît enregistré', async ({ page, server, allowStatus }) => {
-  allowStatus(500, 502, 504)
+  allowStatus('ERR_CONNECTION_REFUSED')
   await page.goto('/organisations')
   await expect(names(page)).toHaveCount(6)
   await server.stopBackend()
@@ -31,12 +31,16 @@ test('un serveur arrêté est signalé et rien ne paraît enregistré', async ({
     await dialog(page).getByLabel('Nom').fill('Perdue')
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
     await expect(dialog(page).getByRole('alert')).toContainText('Accountable ne répond pas.')
-    await page.reload()
+    // La page vient du même serveur : on change d'écran sans la recharger.
+    await dialog(page).getByRole('button', { name: 'Annuler' }).click()
+    await page.getByRole('link', { name: 'Contacts' }).click()
     await expect(page.getByRole('alert')).toContainText('Les données ne sont pas disponibles')
   } finally {
     await server.startBackend()
   }
   await page.getByRole('button', { name: 'Réessayer' }).click()
+  await expect(names(page)).toHaveCount(15)
+  await page.goto('/organisations')
   await expect(names(page)).toHaveCount(6)
   await expect(row(page, 'Perdue')).toHaveCount(0)
 })

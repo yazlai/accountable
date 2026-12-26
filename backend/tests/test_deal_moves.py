@@ -1,5 +1,6 @@
 import pytest
 from app import deals as deals_module
+from sqlalchemy import event
 
 
 @pytest.fixture
@@ -30,6 +31,18 @@ def board(client, insert):
     return Board()
 
 
+@pytest.fixture
+def db_statements(client):
+    """Les requêtes SQL envoyées par l'application."""
+    statements: list[str] = []
+
+    @event.listens_for(client.app.state.database.engine, "before_cursor_execute")
+    def record(_conn, _cursor, statement, *_details):
+        statements.append(statement)
+
+    return statements
+
+
 @pytest.mark.parametrize(
     ("name", "stage", "position", "expected"),
     [
@@ -50,6 +63,12 @@ def test_move(board, name, stage, position, expected):
     assert response.status_code == 200
     assert board.columns() == expected
     assert response.json() == board.page(name)
+
+
+def test_a_column_is_renumbered_in_one_query(board, db_statements):
+    board.move("C", "new", 0)
+    assert len([sql for sql in db_statements if sql.startswith("UPDATE deals SET position")]) == 1
+    assert board.columns() == {"new": "CAB", "proposal": "DE"}
 
 
 def test_stage_change_updates_the_deal_and_its_timeline(board):

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { dialog, names } from './helpers.ts'
+import { dialog, names, SIGNED_OUT, signIn } from './helpers.ts'
 
 const LIGHT_PAGE = 'rgb(240, 244, 245)'
 const DARK_PAGE = 'rgb(4, 35, 46)'
@@ -61,18 +61,26 @@ test('la page est sombre avant même le démarrage de l’application', async ({
   await expectDark(page)
 })
 
-test('sans stockage, l’application démarre en mode clair et le bouton fonctionne', async ({ page }) => {
-  await page.addInitScript(() =>
-    Object.defineProperty(window, 'localStorage', {
-      get: () => {
-        throw new DOMException('Stockage refusé', 'SecurityError')
-      },
-    }),
-  )
-  await page.goto('/')
-  await expectLight(page)
-  await toDark(page).click()
-  await expectDark(page)
+test.describe('sans stockage', () => {
+  // La session vit dans le stockage : elle ne peut pas être reprise, la connexion passe par le formulaire.
+  test.use({ storageState: SIGNED_OUT })
+
+  test('l’application démarre en mode clair et le bouton fonctionne', async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new DOMException('Stockage refusé', 'SecurityError')
+        },
+      }),
+    )
+    await page.goto('/')
+    await signIn(page)
+    await expectLight(page)
+    await toDark(page).click()
+    await expectDark(page)
+    await page.getByRole('link', { name: 'Contacts' }).click()
+    await expect(names(page)).toHaveCount(15)
+  })
 })
 
 test('une recherche en cours reste en place', async ({ page }) => {

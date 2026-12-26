@@ -1,4 +1,8 @@
+from dataclasses import replace
+
 import pytest
+from app.main import create_app
+from fastapi.testclient import TestClient
 
 JSON = {"content-type": "application/json"}
 
@@ -11,6 +15,43 @@ def test_unknown_host_is_refused(client, host):
 @pytest.mark.parametrize("host", ["localhost:5173", "127.0.0.1:8000"])
 def test_local_host_is_accepted(client, host):
     assert client.get("/api/health", headers={"host": host}).status_code == 200
+
+
+@pytest.fixture
+def on_render(settings, db, token):
+    """L'application en ligne, à l'adresse que Render lui donne."""
+    online = replace(
+        settings,
+        allowed_hosts=(*settings.allowed_hosts, "accountable.onrender.com"),
+        allowed_origins=settings.allowed_origins | {"https://accountable.onrender.com"},
+    )
+    headers = {"authorization": f"Bearer {token()}"}
+    with TestClient(create_app(online), base_url="https://accountable.onrender.com", headers=headers) as client:
+        yield client
+
+
+def test_render_host_and_origin_are_accepted(on_render):
+    headers = {"origin": "https://accountable.onrender.com"}
+    assert on_render.post("/api/organizations", json={"name": "X"}, headers=headers).status_code == 201
+
+
+def test_render_refuses_other_hosts_and_origins(on_render):
+    for host in ("autre.onrender.com", "accountable.onrender.com.evil.example"):
+        assert on_render.get("/api/health", headers={"host": host}).status_code == 400
+    for origin in ("https://autre.onrender.com", "http://accountable.onrender.com"):
+        headers = {"origin": origin}
+        assert on_render.post("/api/organizations", json={"name": "X"}, headers=headers).status_code == 403
+
+
+def test_render_address_is_unknown_elsewhere(client):
+    assert client.get("/api/health", headers={"host": "accountable.onrender.com"}).status_code == 400
+    headers = {"origin": "https://accountable.onrender.com"}
+    assert client.post("/api/organizations", json={"name": "X"}, headers=headers).status_code == 403
+
+
+@pytest.mark.parametrize("url", ["/openapi.json", "/docs", "/redoc", "/api/openapi.json"])
+def test_schema_is_not_published(client, url):
+    assert client.get(url).status_code == 404
 
 
 def test_other_sites_get_no_permission(client):

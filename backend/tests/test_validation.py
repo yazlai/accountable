@@ -140,6 +140,25 @@ def test_activity_date_is_required(client, insert, occurred_at):
     assert errors(client, "activities", body) == {"occurred_at": "Indiquez la date et l'heure."}
 
 
+@pytest.mark.parametrize(
+    ("path", "field"),
+    [("organizations", "name"), ("organizations", "notes"), ("contacts", "phone"), ("deals", "name")],
+)
+def test_null_character_is_refused(client, path, field):
+    body = {"name": "X", field: "a\0b"}
+    assert errors(client, path, body) == {field: "Ce champ contient un caractère non autorisé."}
+
+
+def test_null_character_is_refused_in_a_change(client, insert):
+    response = client.patch(f"/api/contacts/{insert.contact()}", json={"job_title": "\0"})
+    assert response.status_code == 422
+
+
+def test_a_number_too_large_for_the_database_does_not_exist(client):
+    assert client.get(f"/api/contacts/{2**31}").status_code == 404
+    assert set(errors(client, "contacts", {"name": "X", "organization_id": 2**31})) == {"organization_id"}
+
+
 def test_all_errors_come_together(client):
     body = {"name": " ", "email": "x", "status": "vip", "organization_id": 99.5, "extra": 1}
     assert set(errors(client, "contacts", body)) == {"name", "email", "status", "organization_id", "extra"}

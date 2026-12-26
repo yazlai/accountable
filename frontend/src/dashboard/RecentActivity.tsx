@@ -16,7 +16,10 @@ export function RecentActivity({ activities }: { activities: Activity[] }) {
             </span>
             <div className="feed-body">
               <p>{activity.description}</p>
-              <ActivityLink activity={activity} />
+              <div className="feed-meta">
+                <ActivityLink activity={activity} />
+                <span>par {activity.created_by}</span>
+              </div>
             </div>
             <span className="feed-date num" title={formatTime(activity.occurred_at)}>
               {formatDate(activity.occurred_at)}
