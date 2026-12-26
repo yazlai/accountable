@@ -1,16 +1,19 @@
 # Règles communes et écrans
 
-Fait partie de la spécification d'Accountable. Résumé et index : `docs/spec.md`. Voir aussi : `design.md` pour l'apparence.
+Fait partie de la spécification d'Accountable. Résumé et index : `docs/spec.md`. Voir aussi : `accounts.md` pour la connexion et le menu utilisateur, `search.md` pour la recherche globale, `design.md` pour l'apparence.
 
 ## 1.1 Règles communes
 
-**Navigation.** Cinq sections : Tableau de bord, Organisations, Contacts, Affaires, Pipeline. La section active est visible. Chaque page a sa propre adresse, et le bouton Retour du navigateur fonctionne. Le titre de l'onglet nomme la page. Une adresse inconnue affiche « Cette page n'existe pas. » avec un lien vers le tableau de bord.
+**Navigation.** Cinq sections : Tableau de bord, Organisations, Contacts, Affaires, Pipeline. La section active est visible. Chaque page a sa propre adresse, et le bouton Retour du navigateur fonctionne. Le titre de l'onglet nomme la page. Une adresse inconnue affiche « Cette page n'existe pas. » avec un lien vers le tableau de bord. Sans connexion, chaque adresse affiche l'écran de connexion (1.9).
 
-**Mode clair et mode sombre.** Un bouton en bas de la barre latérale, présent sur chaque page, change le mode de toute l'application, sans recharger la page ni perdre une saisie.
+**Barre du haut.** Présente sur chaque page, elle porte la recherche globale (1.10) à gauche et le menu utilisateur (1.9) à droite.
 
-- Il porte une icône et le nom du mode vers lequel il bascule : « Mode sombre » en mode clair, « Mode clair » en mode sombre.
-- Le mode clair est le mode par défaut, quel que soit le réglage de l'appareil.
-- Le choix est conservé après un rafraîchissement et un redémarrage, dans le même navigateur. La page s'affiche directement dans le mode choisi, sans passer par l'autre.
+**Thème.** Le menu utilisateur propose Clair, Sombre ou Système, et marque le choix actuel. Il change le mode de toute l'application, sans recharger la page ni perdre une saisie.
+
+- Système suit le réglage de l'appareil, y compris quand il change pendant l'utilisation.
+- Le thème est clair tant que la personne n'a rien choisi, quel que soit le réglage de l'appareil.
+- Le choix est conservé après un rafraîchissement, un redémarrage et une déconnexion, dans le même navigateur. La page s'affiche directement dans le bon mode, sans passer par l'autre.
+- L'écran de connexion suit aussi le thème.
 - Les graphiques, les fenêtres, les menus, les listes, les champs de date et les messages suivent le mode.
 
 **Tableaux** (Organisations, Contacts, Affaires).
@@ -52,19 +55,19 @@ Fait partie de la spécification d'Accountable. Résumé et index : `docs/spec.m
 
 Sans enregistrement lié, la fenêtre indique « Aucun autre enregistrement n'est concerné. »
 
-**Formats.** Montants : 1 234,56 €. Dates : 22/12/2026. Heures : 14:30. Les graphiques et les totaux sont arrondis à l'euro. Les champs de date sont ceux du navigateur et suivent sa langue.
+**Formats.** Montants : 1 234,56 €. Dates : 22/12/2026. Heures : 14:30. « Aujourd'hui », les dates et les heures suivent le fuseau de Paris, quels que soient les réglages du serveur et de l'appareil. Les graphiques et les totaux sont arrondis à l'euro. Les champs de date sont ceux du navigateur et suivent sa langue.
 
 **États.** Chaque écran prévoit le chargement, l'absence de données (avec un bouton d'ajout si utile), une recherche sans résultat, un enregistrement introuvable et un serveur injoignable. Une modification qui échoue est signalée et n'est jamais affichée comme enregistrée.
 
 ## 1.8 Exigences générales
 
 - L'interface est entièrement en français, en mode clair ou en mode sombre (1.1).
-- Chaque écran s'affiche en moins d'une seconde avec les données d'exemple, du clic au contenu visible.
+- Chaque écran s'affiche en moins d'une seconde avec les données d'exemple, du clic au contenu visible. Cette limite vaut pour une application réveillée, pas pour le premier accès après une mise en veille.
 - Les données survivent au rafraîchissement et au redémarrage.
-- Après l'installation, tout fonctionne sans internet, polices et icônes comprises.
+- L'application a besoin d'internet, pour Supabase. Les polices et les icônes sont livrées avec elle. Les tests fonctionnent sans internet.
 - L'interface est conçue pour une largeur de 1280 px et plus, et reste utilisable à 1024 px. Le pipeline peut défiler horizontalement.
 - Tout est utilisable au clavier, avec un focus visible. Une information n'est jamais donnée par la couleur seule. Le texte courant a un contraste d'au moins 4,5:1, dans les deux modes.
-- Aucune erreur n'apparaît dans la console du navigateur, sauf les messages de Chrome pour une saisie refusée (422) ou un enregistrement introuvable (404).
+- Aucune erreur n'apparaît dans la console du navigateur, sauf les messages de Chrome pour une saisie refusée (422), un enregistrement introuvable (404), une connexion refusée par Supabase ou une session expirée (401).
 
 ## 2.6 Écrans
 
@@ -76,4 +79,6 @@ Sans enregistrement lié, la fenêtre indique « Aucun autre enregistrement n'es
 | `/affaires`, `/affaires/:id` | Tableau, page |
 | `/pipeline` | Pipeline |
 
-Après chaque modification, les données concernées sont rechargées, tableau de bord compris. Elles le sont aussi quand la fenêtre redevient active, pour que les retards soient justes le lendemain.
+L'écran de connexion n'a pas d'adresse propre : il remplace l'écran demandé tant que personne n'est connecté.
+
+Après chaque modification, les données concernées sont rechargées, tableau de bord compris. Elles le sont aussi quand la fenêtre redevient active, pour que les retards soient justes le lendemain et que les changements des autres personnes apparaissent.

@@ -158,24 +158,27 @@ Entre les étapes 2 et 4, les tests de bout en bout ne passent pas : l'API exige
 - Nouveaux : `render.yaml`, `.env.example`, `scripts/fake-auth.mjs`, `scripts/demo.mjs`, `e2e/login.spec.ts`, `e2e/search.spec.ts`, `e2e/authors.spec.ts`
 - Modifiés : `package.json`, `package-lock.json`, `playwright.config.ts`, `scripts/dev.mjs`, `scripts/seed.mjs`, `scripts/api-types.mjs`, `e2e/server.ts`, `e2e/fixtures.ts`, `e2e/helpers.ts`, `e2e/persistence.spec.ts`, `e2e/pipeline.spec.ts`, `e2e/quality.spec.ts`, `e2e/startup.spec.ts`, `e2e/theme.spec.ts`
 
-**Documentation :** `docs/spec.md`, les douze fichiers de `docs/specs/`, `docs/TECH_STACK.md`, `docs/STATUS.md`, `.claude/agents/ui-check.md`, ce dossier. Le découpage de la spec par domaine, fait sur cette branche, modifie aussi `AGENTS.md`, `docs/REVIEW.md` et `.claude/agents/reviewer.md`.
+**Documentation :** `docs/spec.md`, les fichiers de `docs/specs/`, dont deux nouveaux, `accounts.md` et `search.md`, `docs/TECH_STACK.md`, `docs/STATUS.md`, `.claude/agents/ui-check.md`, ce dossier. Le découpage de la spec par domaine, fait sur cette branche, modifie aussi `AGENTS.md`, `docs/REVIEW.md` et `.claude/agents/reviewer.md`.
 
 La CI ne change pas.
 
 ## Mise à jour de la spec
 
-Les numéros de section ne changent pas. Le produit et les limites connues sont dans `docs/spec.md`, dont l'index donne le fichier de `docs/specs/` pour chaque section numérotée.
+Les numéros de section existants ne changent pas. Les sections 1.9, 1.10 et 2.10 sont nouvelles. Le produit et les limites connues sont dans `docs/spec.md`, dont l'index donne le fichier de `docs/specs/` pour chaque section numérotée.
 
 | Section | Changement |
 |---|---|
 | Produit, Hors du produit | Une petite équipe partage les données. La connexion, le partage, l'accès à distance et le suivi du thème de l'appareil entrent dans le produit |
 | Limites connues | Ajout : veille de Render (environ une minute) ; pause d'un projet Supabase gratuit resté inutilisé ; un compte supprimé garde l'accès jusqu'à l'expiration de son jeton, une heure par défaut ; si deux personnes changent le même champ, la dernière l'emporte. Retrait : pas de connexion, pas de migration |
-| 1.1 | Écran de connexion, barre du haut, recherche, menu, thème |
+| 1.1, 2.6 | Barre du haut, thème, heure de Paris, écran de connexion |
+| 1.9 (nouvelle) | Connexion, menu utilisateur, auteurs |
+| 1.10 (nouvelle) | Recherche globale |
 | 1.2 à 1.7 | Affichage de l'auteur |
 | 1.8, 2.7, 2.9 | Internet nécessaire, sauf pour les tests ; nouvelles commandes et nouveaux réglages |
 | 2.1 | Aspect de la barre du haut, du menu et de l'écran de connexion |
 | 2.2 à 2.5 | Serveur unique, Postgres, colonnes d'auteur, RLS, authentification, codes 401 et 503 |
 | 2.8 | Auteur des données d'exemple |
+| 2.10 (nouvelle) | Déploiement sur Render |
 
 ## Ce que vous devez faire
 

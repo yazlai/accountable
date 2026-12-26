@@ -36,7 +36,7 @@ Les variantes foncées servent aux petits textes et aux boutons, car le blanc su
 | Fond de page | `#04232E` |
 | Panneaux, cartes et fenêtres | Noir `#000000` |
 | Colonnes du pipeline, boutons neutres et survols | `#0B3543`, plus clair que la page |
-| Listes déroulantes | `#0B3543`, option survolée `#124557` : une liste noire se confondrait avec la fenêtre noire |
+| Listes déroulantes, menu utilisateur et résultats de recherche | `#0B3543`, option survolée `#124557` : une liste noire se confondrait avec la fenêtre noire |
 | Voile derrière une fenêtre, ombre d'une carte déplacée | `#124557` translucide, plus clair que la page, pour que le noir s'en détache |
 | Texte | Sea Mist `#CDD8DB` |
 | Texte discret | `#9DB2B9` |
@@ -58,6 +58,9 @@ Ces textes dépassent 4,5:1 sur la page, sur les panneaux et sur `#0B3543`. Un t
 
 **Disposition.** Elle suit la maquette 1, « Repères » (`docs/mockups/maquette-1-reperes.html`). En cas d'écart, cette spécification l'emporte.
 
-- *Navigation :* barre latérale à gauche avec les cinq sections, la section active en Sea Green, et le bouton de changement de mode en bas.
+- *Navigation :* barre latérale à gauche avec les cinq sections, la section active en Sea Green.
+- *Barre du haut :* le champ de recherche à gauche, les initiales à droite. Elle a la couleur de la page, sans ligne ni ombre qui la sépare du contenu. Les initiales sont dans un rond : texte blanc sur Midnight en mode clair, texte Midnight sur Sea Mist en mode sombre.
+- *Menu utilisateur et résultats de recherche :* panneaux arrondis sans contour, blancs en mode clair. Le thème choisi porte une coche, et le résultat choisi se distingue par son fond.
+- *Écran de connexion :* un panneau centré sur le fond de page, sans barre latérale ni barre du haut, avec le nom Accountable, un court sous-titre en Instrument Serif, les deux champs et le bouton « Se connecter » en Sea Green.
 - *Tableau de bord :* les quatre chiffres clés en haut, puis la courbe et les barres, puis l'entonnoir en barres horizontales, les relances et l'activité récente côte à côte.
 - *Pipeline :* six colonnes neutres de même largeur, avec une pastille de couleur par étape, les totaux en tête de colonne et le bouton « Ajouter » en bas. Les colonnes neutres font ressortir les affaires en retard.
