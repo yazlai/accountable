@@ -1,215 +1,363 @@
 # Plan : connexion, recherche et menu utilisateur
 
-Ce plan construit ce que décrit `intent.md`.
+Ce plan construit ce que décrit `intent.md`. Le comportement attendu est dans `docs/spec.md` et `docs/specs/`, déjà à jour : ce plan ne le répète pas, il dit comment y arriver.
 
-## Constats de départ
+## Fichiers modifiés
 
-Vérifiés le 26/12/2026 :
+Le travail est découpé en huit parties, de A à H. **Chaque fichier appartient à une seule partie, pour toute la durée du changement.** Une partie peut intervenir dans plusieurs phases, mais elle reste la seule à toucher ses fichiers. Un agent qui a besoin d'un changement ailleurs le demande au propriétaire du fichier.
 
-- Le projet Supabase n'a aucune table dans le schéma `public`. Ses jetons sont signés en ES256, avec une clé publique lisible à `/auth/v1/.well-known/jwks.json`.
-- Render n'accepte que l'IPv4. La connexion directe de Supabase est en IPv6 sur le forfait gratuit : il faut l'adresse **Session pooler**, port 5432.
-- L'environnement Python de Render fournit aussi Node.js et npm. Il installe uv si `uv.lock` est à la racine.
-- SQLite annule bien une création de tables interrompue avec `autocommit=False`. Le même code peut donc préparer les deux bases.
-- `value_cents` est un `Integer`, limité à 21 millions d'euros sur Postgres, alors que la spec permet 999 999 999,99 €.
-- Un test Vitest dépasse déjà une seconde : « l'étape règle la probabilité… » (`DealForm.test.tsx`), 1,4 s. Quatre autres dépassent 0,8 s. Le test pytest le plus lent prend 0,53 s.
+| Partie | Contenu | Phases |
+|---|---|---|
+| A. Base de données | Réglages, Postgres, migrations, données d'exemple, heure de Paris | 1 |
+| B. API | Jetons, routes protégées, auteurs, interface servie par FastAPI | 1 |
+| C. Outillage | Scripts, faux serveur de connexion, socle des tests de bout en bout, Render | 1, 4 |
+| D. Socle de l'interface | Session, écran de connexion, structure de la page, barre du haut | 1, 2, 3 |
+| E. Écrans existants | Affichage des auteurs, dates de Paris, durée des tests | 1 |
+| F. Recherche | Recherche globale | 2 |
+| G. Menu et thème | Menu utilisateur, Clair, Sombre ou Système | 1 (un test), 3 |
+| H. Documentation | État d'avancement, pile technique, `ui-check`, écarts avec la spec | 4 |
 
-## Décisions
+### A. Base de données
 
-### 1. Un seul serveur
+| Fichier | État | Changement |
+|---|---|---|
+| `pyproject.toml` | modifié | `psycopg[binary]`, `alembic`, `pyjwt[crypto]` ; `tzdata` sous Windows seulement |
+| `uv.lock` | généré | |
+| `backend/app/config.py` | modifié | Nouveaux réglages, message en français s'il en manque un |
+| `backend/app/db.py` | modifié | Postgres et SQLite, verrou d'écriture commun |
+| `backend/app/schema.py` | modifié | `created_by`, `updated_by`, `value_cents` en `BigInteger` |
+| `backend/app/migrate.py` | nouveau | Préparation de la base au démarrage |
+| `backend/app/migrations/env.py` | nouveau | |
+| `backend/app/migrations/script.py.mako` | nouveau | |
+| `backend/app/migrations/versions/0001_initial.py` | nouveau | Les quatre tables et Row Level Security |
+| `backend/app/seed.py` | modifié | Réinitialisation seulement, refus de Postgres |
+| `backend/app/sample_data.py` | modifié | Auteur « Données d'exemple » |
+| `backend/app/clock.py` | modifié | Europe/Paris |
+| `backend/app/validation.py` | modifié | Caractère nul refusé |
+| `backend/tests/conftest.py` | modifié | Base migrée copiée, jetons signés, clients connectés |
+| `backend/tests/test_config.py` | nouveau | |
+| `backend/tests/test_migrations.py` | nouveau | |
+| `backend/tests/test_clock.py` | nouveau | |
+| `backend/tests/test_database.py` | modifié | |
+| `backend/tests/test_sample_data.py` | modifié | |
+| `backend/tests/test_validation.py` | modifié | |
 
-FastAPI sert l'interface compilée et l'API, sur Render, avec `npm run dev` et dans les tests de bout en bout. Ce qui est testé est donc ce qui est déployé. Vite ne sert plus que pour `npm run dev:live`, avec l'API sur le port 8000.
+### B. API
 
-- Une adresse hors de `/api` sans fichier correspondant renvoie `index.html`, pour que chaque page garde son adresse. Une adresse inconnue sous `/api` reste une erreur 404 en JSON.
-- `index.html` n'est pas mis en cache. Les fichiers de `/assets` le sont, car leur nom change avec leur contenu.
-- Sur Render, le serveur écoute sur `0.0.0.0` et le port `PORT`. Ailleurs, il reste sur `127.0.0.1`.
-- L'hôte et l'origine acceptés en plus viennent de `RENDER_EXTERNAL_HOSTNAME` et `RENDER_EXTERNAL_URL`, que Render fournit. Les contrôles actuels d'hôte, d'origine et de JSON restent.
+| Fichier | État | Changement |
+|---|---|---|
+| `backend/app/auth.py` | nouveau | Vérification du jeton, utilisateur, nom et initiales, `/api/me` |
+| `backend/app/interface.py` | nouveau | Interface compilée, `index.html` pour les autres adresses |
+| `backend/app/main.py` | modifié | Routes protégées, `/api/config`, préparation de la base, écoute |
+| `backend/app/security.py` | modifié | Hôte et origine de Render |
+| `backend/app/errors.py` | modifié | 401 et 503 |
+| `backend/app/queries.py` | modifié | Auteurs dans les écritures et les lectures |
+| `backend/app/responses.py` | modifié | `created_by`, `Me`, `Config` |
+| `backend/app/organizations.py` | modifié | Auteurs |
+| `backend/app/contacts.py` | modifié | Auteurs |
+| `backend/app/deals.py` | modifié | Auteurs, renumérotation en une seule requête |
+| `backend/app/activities.py` | modifié | Auteurs |
+| `backend/app/export_schema.py` | modifié | Réglages fixes : ne dépend plus de l'environnement |
+| `backend/tests/test_auth.py` | nouveau | |
+| `backend/tests/test_authors.py` | nouveau | |
+| `backend/tests/test_interface.py` | nouveau | |
+| `backend/tests/test_api_security.py` | modifié | |
+| `backend/tests/test_organizations.py` | modifié | |
+| `backend/tests/test_contacts.py` | modifié | |
+| `backend/tests/test_deals.py` | modifié | |
+| `backend/tests/test_deal_moves.py` | modifié | |
+| `backend/tests/test_activities.py` | modifié | |
+| `backend/tests/test_dashboard.py` | modifié | |
+| `frontend/src/api/schema.d.ts` | généré | Par `npm run api-types` |
 
-### 2. Réglages
+### C. Outillage
 
-- Le backend ne lit que les variables d'environnement. Seuls `scripts/dev.mjs` et `scripts/seed.mjs` chargent `.env`. Les tests, les contrôles et la génération des types ne le lisent jamais : c'est ce qui garantit le critère 1. Les tests imposent aussi leurs propres valeurs, au cas où le terminal en définirait.
-- S'il manque un réglage, l'application s'arrête avec un message en français qui le nomme, sans afficher sa valeur.
-- `ACCOUNTABLE_DB` disparaît au profit de `DATABASE_URL`. `data/accountable.db` n'est plus utilisé, ni modifié, ni supprimé.
-- `.env.example` donne les trois noms, sans valeur réelle.
+| Fichier | État | Changement |
+|---|---|---|
+| `package.json` | modifié | Commande `demo` |
+| `frontend/vite.config.ts` | modifié | Vite ne sert plus que pour compiler et pour `dev:live` |
+| `scripts/dev.mjs` | modifié | Un seul serveur, lecture de `.env` |
+| `scripts/seed.mjs` | modifié | Lecture de `.env` |
+| `scripts/demo.mjs` | nouveau | Base SQLite temporaire et faux serveur de connexion |
+| `scripts/fake-auth.mjs` | nouveau | Faux Supabase Auth |
+| `.env.example` | nouveau | Les trois noms, sans valeur réelle |
+| `render.yaml` | nouveau | Phase 4 |
+| `e2e/server.ts` | modifié | Un seul serveur, plus le faux serveur de connexion |
+| `e2e/fixtures.ts` | modifié | Session par processus, `request` avec jeton, faux serveur admis |
+| `e2e/helpers.ts` | modifié | `signIn`, `expectAccessible` partagé, dates de Paris |
+| `e2e/persistence.spec.ts` | modifié | Le serveur arrêté ne sert plus la page |
+| `e2e/pipeline.spec.ts` | modifié | `request` avec jeton au lieu de `page.request` |
+| `e2e/quality.spec.ts` | modifié | Thème choisi par le stockage, sans passer par le bouton |
+| `e2e/login.spec.ts` | nouveau | |
+| `e2e/authors.spec.ts` | nouveau | |
 
-### 3. Base et migrations
+### D. Socle de l'interface
 
-- Alembic gère le schéma. Une première migration crée les quatre tables, avec `created_by` et `updated_by`, et `value_cents` en `BigInteger`.
-- Au démarrage, dans une seule transaction : verrou, migrations, puis données d'exemple si la base n'avait encore aucune migration. Une interruption n'enregistre rien, et une base vidée reste vide.
-- Sur Postgres, les numéros automatiques sont recalés après l'ajout des données d'exemple, sinon le premier ajout échouerait.
-- Cet ordinateur et Render peuvent écrire en même temps : sur Postgres, chaque écriture prend un verrou commun (`pg_advisory_xact_lock`, par `func` de SQLAlchemy). Le verrou actuel ne vaut que dans un seul processus ; il reste pour SQLite.
-- La renumérotation d'une colonne du pipeline passe d'une requête par carte à une seule, car chaque requête traverse maintenant internet.
-- Connexion chiffrée obligatoire (`sslmode=require`), cinq connexions au plus par serveur, connexions vérifiées avant usage.
-- Postgres refuse le caractère nul dans un texte : la validation le refuse avant, avec une erreur 422.
-- `npm run seed` refuse toute base autre que SQLite, même avec `--yes`, avant de s'y connecter. Il ne sert donc plus qu'aux tests et à la démonstration.
+| Fichier | État | Changement |
+|---|---|---|
+| `frontend/package.json` | modifié | `@supabase/auth-js` |
+| `package-lock.json` | généré | |
+| `frontend/src/auth/session.ts` | nouveau | Session, jeton, connexion, déconnexion |
+| `frontend/src/auth/session.test.ts` | nouveau | |
+| `frontend/src/auth/AuthGate.tsx` | nouveau | Écran de connexion ou application |
+| `frontend/src/auth/AuthGate.test.tsx` | nouveau | |
+| `frontend/src/auth/LoginPage.tsx` | nouveau | |
+| `frontend/src/auth/LoginPage.test.tsx` | nouveau | |
+| `frontend/src/api/client.ts` | modifié | Jeton dans chaque requête, 401 |
+| `frontend/src/api/client.test.ts` | modifié | |
+| `frontend/src/api/queries.ts` | modifié | `useMe` |
+| `frontend/src/api/queries.test.tsx` | modifié | |
+| `frontend/src/App.tsx` | modifié | `AuthGate`, puis barre du haut |
+| `frontend/src/App.test.tsx` | modifié | |
+| `frontend/src/components/TopBar.tsx` | nouveau | Phase 2 : la recherche ; phase 3 : le menu |
+| `frontend/src/styles/index.css` | modifié | Imports des nouvelles feuilles, y compris celles de F et G |
+| `frontend/src/styles/base.css` | modifié | Disposition, retrait du bouton de thème |
+| `frontend/src/styles/login.css` | nouveau | |
+| `frontend/src/styles/topbar.css` | nouveau | |
 
-**Accès direct aux tables.** Supabase expose le schéma `public` par sa propre API, avec la clé publiable, que tout visiteur peut lire. La migration active donc Row Level Security, sans aucune règle, sur toutes les tables, y compris `alembic_version` : seul le backend y accède. SQLAlchemy n'a pas de fonction pour cela : c'est une seconde exception à « pas de SQL brut », à noter dans la spec (2.4).
+### E. Écrans existants
 
-### 4. Connexion
+| Fichier | État | Changement |
+|---|---|---|
+| `frontend/src/lib/format.ts` | modifié | Aujourd'hui et l'heure à Paris |
+| `frontend/src/lib/format.test.ts` | modifié | |
+| `frontend/src/test/helpers.tsx` | modifié | `created_by` dans les enregistrements fictifs |
+| `frontend/src/organizations/OrganizationPage.tsx` | modifié | « Ajouté par » |
+| `frontend/src/organizations/OrganizationPage.test.tsx` | modifié | |
+| `frontend/src/contacts/ContactPage.tsx` | modifié | « Ajouté par » |
+| `frontend/src/contacts/ContactPage.test.tsx` | modifié | |
+| `frontend/src/deals/DealPage.tsx` | modifié | « Ajouté par » |
+| `frontend/src/deals/DealPage.test.tsx` | modifié | |
+| `frontend/src/activities/Timeline.tsx` | modifié | Nom de l'auteur |
+| `frontend/src/activities/Timeline.test.tsx` | modifié | |
+| `frontend/src/dashboard/Dashboard.tsx` | modifié | Date de Paris |
+| `frontend/src/dashboard/RecentActivity.tsx` | modifié | Nom de l'auteur |
+| `frontend/src/dashboard/FollowUps.tsx` | modifié | Nom de l'auteur |
+| `frontend/src/dashboard/Dashboard.test.tsx` | modifié | |
+| `frontend/src/styles/timeline.css` | modifié | |
+| `frontend/src/styles/dashboard.css` | modifié | |
+| `frontend/src/deals/DealForm.test.tsx` | modifié | Durée : un test prend 1,4 s |
+| `frontend/src/contacts/ContactsTable.test.tsx` | modifié | Durée |
+| `frontend/src/pipeline/PipelineBoard.test.tsx` | modifié | Durée |
 
-- **Navigateur :** `@supabase/auth-js` ouvre, garde et renouvelle la session. L'adresse de Supabase et la clé publiable viennent de `GET /api/config`, pour que la même compilation serve partout.
-- **Backend :** une dépendance commune protège toutes les routes de l'API. Elle vérifie avec PyJWT la signature (ES256 seulement), l'expiration, l'émetteur et le destinataire, puis exige un e-mail. Seules `/api/health` et `/api/config` restent ouvertes : elles servent avant la connexion et ne contiennent aucune donnée. `/openapi.json` est fermé.
-- Un jeton absent ou refusé donne 401. Si les clés de Supabase sont injoignables, la réponse est 503, pour ne pas déconnecter tout le monde lors d'une panne.
-- Un 401 ramène à l'écran de connexion. L'adresse est conservée : après la connexion, la page demandée s'affiche.
+### F. Recherche
+
+| Fichier | État | Changement |
+|---|---|---|
+| `frontend/src/search/GlobalSearch.tsx` | nouveau | Champ, résultats, clavier |
+| `frontend/src/search/GlobalSearch.test.tsx` | nouveau | |
+| `frontend/src/search/results.ts` | nouveau | Groupes, limite de cinq, totaux |
+| `frontend/src/search/results.test.ts` | nouveau | |
+| `frontend/src/styles/search.css` | nouveau | |
+| `e2e/search.spec.ts` | nouveau | |
+
+### G. Menu et thème
+
+| Fichier | État | Changement |
+|---|---|---|
+| `frontend/index.html` | modifié | `system` lu avant le premier affichage |
+| `frontend/src/main.tsx` | modifié | Suivi de l'appareil, même sur l'écran de connexion |
+| `frontend/src/lib/theme.ts` | modifié | Clair, Sombre ou Système |
+| `frontend/src/lib/theme.test.ts` | modifié | |
+| `frontend/src/components/UserMenu.tsx` | nouveau | |
+| `frontend/src/components/UserMenu.test.tsx` | nouveau | |
+| `frontend/src/components/ThemeToggle.tsx` | supprimé | |
+| `frontend/src/components/ThemeToggle.test.tsx` | supprimé | |
+| `frontend/src/styles/user-menu.css` | nouveau | |
+| `e2e/theme.spec.ts` | modifié | Phase 1 : le test sans stockage. Phase 3 : le reste |
+| `e2e/user-menu.spec.ts` | nouveau | Menu et déconnexion |
+
+### H. Documentation
+
+| Fichier | État | Changement |
+|---|---|---|
+| `docs/STATUS.md` | modifié | Commandes, données, déploiement, essais faits |
+| `docs/TECH_STACK.md` | modifié | Supabase, Render, nouvelles commandes |
+| `.claude/agents/ui-check.md` | modifié | `npm run demo`, connexion, `accounts.md` et `search.md` |
+| `docs/changes/multi-user/plan.md` | modifié | Écarts constatés |
+| `docs/spec.md` | si besoin | Écarts constatés |
+| `docs/specs/*.md` | si besoin | Écarts constatés |
+
+Un agent qui s'écarte du plan ou de la spec le signale à H, qui met les documents à jour dans le même travail. La CI ne change pas. `data/accountable.db` n'est plus utilisé, ni modifié, ni supprimé.
+
+## Ordre des travaux
+
+### Accords entre les parties
+
+Fixés avant de commencer, pour que les parties d'une phase avancent en même temps. Les changer demande l'accord des parties concernées.
+
+| Fourni par | Accord | Utilisé par |
+|---|---|---|
+| A | `Settings` : `database_url`, `supabase_url`, `supabase_publishable_key`, `host`, `port`, `allowed_hosts`, `allowed_origins`, `interface` (dossier compilé, ou rien avec `dev:live`) | B |
+| A | `migrate.prepare_database(database)`, appelé au démarrage | B |
+| A | Fixtures `client` (connecté en marie.dupont@entreprise.example), `anonymous`, `client_as(email)` et `token(**claims)`. Les clés publiques sont fournies en remplaçant `PyJWKClient.fetch_data` | B |
+| B | `insert_record(conn, table, values, author)` et `update_record(conn, table, id, values, author)` | A, dans `conftest.py` |
+| B | Clés lues avec `PyJWKClient`, à `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` | A, C |
+| B | `GET /api/config` : `supabase_url`, `supabase_publishable_key`. `GET /api/me` : `name`, `initials`, `email`. `created_by` : le nom affiché | D, E |
+| C | Variables : `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ACCOUNTABLE_API_PORT` (port de FastAPI), `ACCOUNTABLE_WEB_PORT`, `ACCOUNTABLE_DIST` | A |
+| C | `signIn(page)` et `expectAccessible(page, …)` dans `e2e/helpers.ts` | F, G |
+| D | `signOut()` dans `auth/session.ts`, `useMe()` dans `api/queries.ts` | G |
+| F | `<GlobalSearch />`, sans propriété. Champ de rôle `combobox`, nommé « Recherche globale » : `searchbox` reste réservé aux tableaux, que les tests existants cherchent ainsi | D |
+| G | `<UserMenu />`, sans propriété. La clé `accountable-theme` vaut `light`, `dark` ou `system` | C, D |
+
+### Phase 1 : connexion et base de données (A, B, C, D, E, puis G pour un test)
+
+A et B avancent ensemble, puis se vérifient ensemble : les tests de l'API ont besoin des deux. C, D et E avancent en même temps, sur la base des accords. B génère `schema.d.ts` dès que ses réponses sont prêtes, car E en a besoin pour les types.
+
+**A. Base de données**
+
+- Le backend ne lit que les variables d'environnement. S'il en manque une, il s'arrête avec un message qui la nomme, sans afficher de valeur. `seed` n'a besoin que de `DATABASE_URL`.
+- Au démarrage, dans une seule transaction : verrou, migrations, puis données d'exemple si la base n'avait encore aucune migration. Une interruption n'enregistre rien.
+- Sur Postgres, les numéros automatiques sont recalés après les données d'exemple, sinon le premier ajout échouerait.
+- Sur Postgres, chaque écriture prend un verrou commun (`pg_advisory_xact_lock`, par `func` de SQLAlchemy), car cet ordinateur et Render peuvent écrire en même temps. Le verrou actuel reste pour SQLite.
+- Connexion chiffrée obligatoire (`sslmode=require`), vérifiée avant usage, cinq au plus par serveur.
+- La migration active Row Level Security, sans aucune règle, sur les quatre tables et `alembic_version`. Sans cela, la clé publiable ouvrirait les tables à tout visiteur par l'API de Supabase.
+- `npm run seed` refuse toute base autre que SQLite, même avec `--yes`, avant de s'y connecter.
+
+**B. API**
+
+- Une dépendance commune protège toutes les routes, sauf `/api/health` et `/api/config`. Elle vérifie la signature (ES256 seulement), l'expiration, l'émetteur et le destinataire, puis exige un e-mail. Jeton absent ou refusé : 401. Clés de Supabase injoignables : 503.
+- `created_by` et `updated_by` contiennent l'e-mail. Le nom affiché est calculé à la lecture.
+- L'auteur d'un changement d'étape automatique est celui de la requête. Une simple renumérotation ne change pas `updated_by`.
+- Une colonne du pipeline est renumérotée en une requête au lieu d'une par carte, car chaque requête traverse maintenant internet.
+- FastAPI sert l'interface : `index.html` sans cache, `/assets` avec cache, 404 en JSON sous `/api`.
+- Sur Render, le serveur écoute sur `0.0.0.0` et `PORT`, et accepte l'adresse donnée par `RENDER_EXTERNAL_HOSTNAME`. Ailleurs, il reste sur `127.0.0.1`.
+
+**C. Outillage**
+
+- Le faux serveur de connexion crée une clé ES256 à chaque démarrage, publie sa partie publique et accepte deux comptes fictifs. L'application n'a aucun contournement : seule `SUPABASE_URL` change. Il autorise les requêtes du navigateur venant d'un autre port (CORS).
+- Seuls `scripts/dev.mjs` et `scripts/seed.mjs` lisent `.env`. Les tests imposent leurs propres valeurs.
+- Playwright se connecte une fois par processus et réutilise la session. `login.spec.ts` part sans session.
+
+**D. Socle de l'interface**
+
+- `@supabase/auth-js` ouvre, garde et renouvelle la session. L'adresse et la clé viennent de `/api/config`, pour que la même compilation serve partout.
+- Un 401 ramène à l'écran de connexion sans changer l'adresse. Un 503 affiche une erreur, sans déconnecter.
 - La déconnexion ne concerne que cet appareil (`scope: 'local'`) et vide les données en mémoire.
-- Messages : « E-mail ou mot de passe incorrect. », « Trop d'essais. Attendez quelques minutes. », « La connexion est impossible pour le moment. Vérifiez votre accès à internet. »
+- Le bouton de thème reste dans la barre latérale jusqu'à la phase 3.
 
-**Inscriptions.** L'absence de page d'inscription ne suffit pas : par défaut, Supabase laisse quiconque a la clé publiable créer un compte par son API. Il faut désactiver les inscriptions dans le tableau de bord. Voir « Ce que vous devez faire ».
+**E. Écrans existants :** affichage des auteurs, dates de Paris et tests ramenés sous une seconde.
 
-### 5. Auteurs
+**G.** Le test « sans stockage » de `theme.spec.ts` se connecte par le formulaire, car il ne peut plus réutiliser de session.
 
-- `created_by` et `updated_by` contiennent l'e-mail tiré du jeton, ou « Données d'exemple ». Pas de table d'utilisateurs : rien d'autre n'est à retenir, et un compte supprimé garde son nom sur ses enregistrements. En contrepartie, un changement d'e-mail ne modifie pas les anciens enregistrements.
-- `updated_by` change lors d'une modification, d'une relance cochée ou d'un déplacement. Il ne change pas pour les cartes simplement renumérotées, ni quand la suppression d'un autre enregistrement vide un lien.
-- Le backend calcule le nom affiché : partie avant `@`, sans ce qui suit `+`, coupée aux points, tirets et tirets bas, majuscule à chaque mot. Les initiales sont celles du premier et du dernier mot. `GET /api/me` renvoie nom, initiales et e-mail.
-- Les réponses contiennent `created_by`, le nom. `updated_by` n'est pas renvoyé.
-- Affichage : ligne « Ajouté par » sur la page d'une organisation, d'un contact et d'une affaire ; nom sur chaque activité de la chronologie, de l'activité récente et des relances. Les tableaux et les cartes ne changent pas.
+**Fin de phase :** `npm run check` complet, puis un commit. Le hook de commit vérifie les types de tout le dépôt : la phase 1 se commite donc en une fois. Ensuite, premier essai sur Supabase, après ce que vous devez faire ci-dessous et **avec votre accord**, car il crée les tables et les données d'exemple dans la base partagée. L'essai a lieu dès cette phase pour connaître tôt les temps de réponse.
 
-### 6. Recherche
+### Phase 2 : recherche (F, puis D)
 
-Elle se fait dans le navigateur, avec la fonction `matches` des tableaux et les listes déjà fournies par l'API. Le résultat est donc le même quelle que soit la base, sans nouvelle route ni seconde règle pour les accents, et chaque frappe répond sans attendre le réseau. J'avais d'abord envisagé le backend ; ces volumes ne le justifient pas.
+1. F construit le champ. La recherche se fait dans le navigateur, avec `matches` (`lib/search.ts`) et les listes de l'API, chargées quand le champ prend le focus. Le résultat est ainsi le même sur SQLite et Postgres, sans nouvelle route.
+2. D crée `TopBar.tsx` avec la recherche à gauche, et importe `search.css`.
+3. `npm run check`, puis un commit.
 
-- Les listes sont chargées quand le champ prend le focus.
-- Résultats groupés : Organisations, Contacts, Affaires. Cinq au plus par groupe, avec le nombre total s'il y en a davantage. Un contact ou une affaire montre aussi son organisation, pour distinguer deux noms identiques.
-- Clavier : flèches, Entrée pour ouvrir, Échap pour fermer. Les lecteurs d'écran annoncent le champ et les résultats.
-- États : chargement, « Aucun résultat », serveur injoignable.
+### Phase 3 : menu utilisateur (G, puis D)
 
-### 7. Barre du haut, menu et thème
+1. G construit le menu avec Radix et le thème à trois choix. Les choix déjà mémorisés restent valables. Sans choix, le thème est clair.
+2. D ajoute le menu à droite de la barre du haut, importe `user-menu.css` et retire le bouton de thème de la barre latérale.
+3. G supprime `ThemeToggle.tsx` et son test, que plus rien n'utilise.
+4. `npm run check`, puis un commit.
 
-- La barre du haut porte la recherche à gauche et les initiales à droite. Le bouton de la barre latérale disparaît.
-- Le menu (Radix) montre le nom et l'e-mail, le choix Clair, Sombre ou Système, puis « Se déconnecter ».
-- La clé `accountable-theme` reste la même et accepte `system` : les choix déjà faits sont conservés. Sans choix, le thème est clair.
-- Système suit l'appareil en direct et avant le premier affichage, grâce au script d'`index.html`. L'écran de connexion suit aussi le thème.
+### Phase 4 : déploiement et documentation (C, puis H)
 
-### 8. Heure de Paris
+1. C écrit `render.yaml`. Ses commandes sont essayées sur cet ordinateur avec votre `.env`.
+2. H met à jour la documentation, après comparaison de `git diff main --stat` et `git status --short` avec les listes ci-dessus.
+3. `ui-check` sur `npm run demo`, `npm run check`, puis un commit.
 
-`clock.now()`, `today()`, `currentMinute()` et la date du tableau de bord utilisent Europe/Paris, sur le serveur comme dans le navigateur. Les heures restent enregistrées sans fuseau.
+### Ce que vous devez faire
 
-### 9. Tests sans Supabase
+Je ne lis pas `.env` et je n'ai pas à connaître vos mots de passe.
 
-- **Aucun contournement dans le produit.** Un faux serveur Supabase Auth (`scripts/fake-auth.mjs`) tourne sur `127.0.0.1`. Il crée une clé ES256 à chaque démarrage, publie sa partie publique et accepte deux comptes fictifs. L'application suit le même code qu'avec Supabase ; seule `SUPABASE_URL` change.
-- **pytest** signe ses jetons avec sa propre clé, sans réseau. Une base migrée est créée une fois, puis copiée pour chaque test, pour rester rapide.
-- **Playwright** se connecte une fois par processus et réutilise la session. L'écran de connexion a ses propres tests. Le contrôle des requêtes n'admet que l'application et le faux serveur.
-- **`npm run demo`** démarre l'application sur une base SQLite temporaire avec ce faux serveur, et affiche le compte de test. `ui-check` l'utilise : il ne voit plus de vraies données.
-- **Limite d'une seconde :** le test de 1,4 s est découpé, et ceux au-dessus de 0,8 s sont allégés. La durée est mesurée à l'étape Test, pas imposée en CI, où la machine est plus lente.
+1. **Avant la fin de la phase 1, dans Supabase :** désactiver les inscriptions (« Allow new users to sign up ») et ajouter les personnes, avec un e-mail déjà confirmé.
+2. **Avant la fin de la phase 1, dans `.env` :** `DATABASE_URL` (Connect, puis **Session pooler**, port 5432), `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`.
+3. **À l'étape Deploy, dans Render :** créer le service à partir de `render.yaml`, choisir la région la plus proche de celle de Supabase et saisir les trois réglages.
 
-## Nouvelles dépendances
+## Risques
+
+| Risque | Parade |
+|---|---|
+| **Inscriptions ouvertes.** Par défaut, Supabase laisse quiconque a la clé publiable créer un compte, donc lire toutes les données | Les désactiver dans le tableau de bord. L'essai sur Supabase vérifie qu'une inscription est refusée |
+| **Tables ouvertes par l'API de Supabase** | Row Level Security dans la première migration, vérifiée par pytest et sur Supabase |
+| **Vraies données touchées par un test** | `.env` n'est lu que par deux scripts. Tests lancés aussi avec des réglages injoignables. `seed` refuse Postgres |
+| **Lenteur avec Supabase :** chaque requête traverse internet | Temps mesurés à la fin de la phase 1. Au-delà d'une seconde, réduire le nombre de requêtes avant la phase 2 |
+| **Différences entre SQLite et Postgres,** que les tests ne voient pas : numéros automatiques, sommes renvoyées en `Decimal`, étapes en `StrEnum` | SQL de la migration vérifié pour Postgres, et essai de chaque type d'écriture sur Supabase |
+| **Liens non vérifiés sur SQLite :** `PRAGMA foreign_keys` n'a aucun effet dans une transaction, et `autocommit=False`, utile aux migrations, en ouvre une dès la connexion | Exécuter le `PRAGMA` hors transaction. Les tests de contraintes existants le vérifient |
+| **Phase 1 longue et sans contrôle complet avant la fin** | Accords fixés d'avance. Chaque partie lance ses propres tests, puis A et B se vérifient avant C, D et E |
+| **Deux agents sur un même fichier** | Un seul propriétaire par fichier. Les fichiers générés en ont un aussi : A pour `uv.lock`, B pour `schema.d.ts`, D pour `package-lock.json` |
+| **Contrôle de Render refusé :** son contrôle de santé pourrait utiliser un hôte que l'API refuse | À vérifier au premier déploiement. Au besoin, admettre cet hôte sans ouvrir les autres |
+| **Mémoire de Render :** la compilation s'y fait aussi, sur un forfait limité | À surveiller au premier déploiement |
+| **Render n'accepte que l'IPv4,** et la connexion directe de Supabase est en IPv6 | Adresse Session pooler, rappelée dans `.env.example` |
+
+**Nouvelles dépendances.** L'intent demande de les justifier :
 
 | Paquet | Pourquoi |
 |---|---|
 | `psycopg[binary]` | Pilote Postgres de SQLAlchemy |
-| `alembic` | Migrations, l'outil de SQLAlchemy, déjà prévu par la spec |
+| `alembic` | Migrations, l'outil de SQLAlchemy |
 | `pyjwt[crypto]` | Vérifier une signature ES256 ne s'écrit pas à la main |
-| `@supabase/auth-js` | Renouvellement de la session et accord entre onglets. Plus léger que `supabase-js`, dont le reste ne servirait pas |
+| `@supabase/auth-js` | Renouvellement de la session et accord entre onglets, sans le reste de `supabase-js` |
+| `tzdata` | Sous Windows seulement, où Python n'a pas les fuseaux horaires |
 
-`tzdata` est ajouté sous Windows seulement, où Python n'a pas les fuseaux horaires.
+## Preuves
 
-## Étapes
+### Tests unitaires, backend (pytest)
 
-Chaque étape se termine par `npm run check:quick` et un commit.
+| Fichier | Partie | Ce qu'il prouve |
+|---|---|---|
+| `test_config.py` | A | Réglage manquant nommé, sans valeur affichée ; écoute locale ou Render |
+| `test_migrations.py` | A | Base créée avec les données d'exemple ; interruption sans effet ; base vidée qui reste vide ; second démarrage sans effet ; schéma migré identique à `schema.py` ; SQL Postgres avec `BIGINT` et Row Level Security sur chaque table |
+| `test_clock.py` | A | Heure de Paris en été, en hiver et autour de minuit, avec un serveur en UTC |
+| `test_database.py` | A | Contraintes, liens et persistance ; `seed` refuse Postgres, même avec `--yes`, sans tentative de connexion |
+| `test_sample_data.py` | A | Auteur « Données d'exemple » partout |
+| `test_validation.py` | A | Caractère nul refusé avec 422 |
+| `test_auth.py` | B | Toutes les routes déclarées, donc aussi les futures, refusent l'accès sans jeton, sauf `/api/health` et `/api/config`. Jeton expiré, mal signé, d'un autre algorithme, émetteur ou destinataire, ou sans e-mail : 401. Clés injoignables : 503. Noms et initiales, dont `+`, tirets et mot unique |
+| `test_authors.py` | B | Deux comptes, l'un ajoute et l'autre modifie : `created_by` ne change pas, `updated_by` suit. Auteur du changement d'étape. Renumérotation sans effet sur `updated_by`. Auteur envoyé dans la requête : refusé |
+| `test_interface.py` | B | Adresse d'une page, fichier, cache, 404 en JSON sous `/api`, aucun accès hors du dossier |
+| `test_api_security.py` | B | Hôte et origine de Render admis, les autres refusés ; schéma OpenAPI non publié |
+| `test_deal_moves.py` | B | Mêmes places qu'avant, avec une seule requête de renumérotation |
+| Autres tests de l'API | B | Mêmes résultats qu'avant, une fois connecté, avec `created_by` |
 
-1. **Base :** réglages, Alembic, migration, préparation au démarrage, verrou, `seed` protégé, heure de Paris.
-2. **Connexion, backend :** vérification du jeton, routes protégées, `/api/config`, `/api/me`, auteurs dans les écritures et les réponses.
-3. **Serveur unique :** interface servie par FastAPI, scripts, faux serveur, `npm run demo`, adaptation des tests de bout en bout.
-4. **Connexion, frontend :** écran de connexion, session, jeton dans chaque requête, gestion du 401.
-5. **Barre du haut :** menu, thème, recherche, affichage des auteurs.
-6. **Déploiement :** `render.yaml`, `.env.example`, commandes de Render essayées sur cet ordinateur.
-7. **Documentation :** spec, pile technique, état d'avancement, `ui-check`.
+### Tests unitaires, frontend (Vitest)
 
-Entre les étapes 2 et 4, les tests de bout en bout ne passent pas : l'API exige un jeton que l'interface n'envoie pas encore. `npm run check` complet reprend à la fin de l'étape 4.
+| Fichier | Partie | Ce qu'il prouve |
+|---|---|---|
+| `auth/session.test.ts` | D | Jeton fourni, renouvelé, vidé à la déconnexion ; les trois messages d'erreur |
+| `auth/AuthGate.test.tsx` | D | Écran de connexion sans session, adresse conservée, données vidées à la déconnexion |
+| `auth/LoginPage.test.tsx` | D | Champs nommés, e-mail conservé après une erreur, pas de double envoi |
+| `api/client.test.ts` | D | Jeton dans chaque requête ; 401 ramène à la connexion, 503 non |
+| `api/queries.test.tsx` | D | `useMe`, et rechargement inchangé |
+| `App.test.tsx` | D | Sections et titres une fois connecté ; recherche et menu sur chaque page |
+| `lib/format.test.ts` | E | Dates et heures de Paris, avec un appareil dans un autre fuseau |
+| Pages, `Timeline.test.tsx`, `Dashboard.test.tsx` | E | Auteur affiché aux endroits prévus |
+| `search/results.test.ts` | F | « helene » trouve « Hélène » ; nom seulement ; cinq par groupe et total ; groupe vide absent |
+| `search/GlobalSearch.test.tsx` | F | Flèches, Entrée, Échap, clic ; chargement, « Aucun résultat », serveur injoignable |
+| `lib/theme.test.ts` | G | Trois choix, clair par défaut, anciens choix conservés, appareil suivi en direct, stockage indisponible |
+| `components/UserMenu.test.tsx` | G | Nom, e-mail, initiales, coche du thème choisi, déconnexion |
 
-## Fichiers
+Chaque test unitaire prend moins d'une seconde sur cet ordinateur : durées relevées avec `pytest --durations=10` et le rapport détaillé de Vitest. Ce n'est pas imposé en CI, où la machine est plus lente.
 
-**Backend, nouveaux**
+### Tests de bout en bout (Playwright)
 
-- `backend/app/auth.py` : jeton, utilisateur, nom et initiales
-- `backend/app/interface.py` : fichiers de l'interface compilée
-- `backend/app/migrate.py` : préparation de la base au démarrage
-- `backend/app/migrations/env.py`, `script.py.mako`, `versions/0001_initial.py`
-- `backend/tests/test_auth.py`, `test_authors.py`, `test_config.py`, `test_interface.py`, `test_migrations.py`
+| Fichier | Partie | Ce qu'il prouve |
+|---|---|---|
+| `login.spec.ts` | C | Chaque écran de la spec (2.6) sans session ; mauvais mot de passe ; connexion puis page demandée ; session conservée après un rafraîchissement ; session refusée ; accessibilité dans les deux modes |
+| `authors.spec.ts` | C | Un ajout montre son auteur sur chaque type de page, la chronologie, l'activité récente et les relances ; un second compte modifie sans changer ce nom |
+| `search.spec.ts` | F | Une organisation, un contact et une affaire trouvés par une partie du nom, avec et sans accents ; parcours au clavier ; accessibilité des résultats dans les deux modes |
+| `user-menu.spec.ts` | G | Menu au clavier ; déconnexion, puis Retour sans donnée visible ; accessibilité dans les deux modes |
+| `theme.spec.ts` | G | Choix conservé, y compris après une déconnexion ; Système suivi en direct et avant le premier affichage ; graphiques, fenêtres et champs qui suivent |
+| `persistence.spec.ts` | C | Données et session conservées après un redémarrage ; serveur arrêté signalé |
+| `quality.spec.ts` | C | Moins d'une seconde par écran, aucun débordement à 1280 et 1024 px, accessibilité |
+| Parcours existants | C | Tout fonctionne comme avant, une fois connecté |
 
-**Backend, modifiés**
+Tout test échoue sur une requête hors de l'application et du faux serveur de connexion.
 
-- `backend/app/` : `config.py`, `db.py`, `schema.py`, `main.py`, `security.py`, `errors.py`, `seed.py`, `clock.py`, `sample_data.py`, `queries.py`, `responses.py`, `validation.py`, `export_schema.py`, `organizations.py`, `contacts.py`, `deals.py`, `activities.py`
-- `backend/tests/` : `conftest.py`, `test_api_security.py`, `test_database.py`, `test_sample_data.py`, `test_activities.py`, `test_contacts.py`, `test_deals.py`, `test_deal_moves.py`, `test_organizations.py`, `test_dashboard.py`, `test_validation.py`
-- `pyproject.toml`, `uv.lock`
-
-**Frontend, nouveaux**
-
-- `frontend/src/auth/` : `session.ts`, `AuthGate.tsx`, `LoginPage.tsx`, et leurs tests
-- `frontend/src/components/` : `TopBar.tsx`, `UserMenu.tsx`, `GlobalSearch.tsx`, et leurs tests
-- `frontend/src/styles/topbar.css`, `frontend/src/styles/login.css`
-
-**Frontend, modifiés**
-
-- `frontend/index.html`, `frontend/package.json`, `frontend/vite.config.ts`
-- `frontend/src/App.tsx`, `App.test.tsx`
-- `frontend/src/api/` : `client.ts`, `client.test.ts`, `queries.ts`, `queries.test.tsx`, `schema.d.ts` (généré)
-- `frontend/src/lib/` : `theme.ts`, `theme.test.ts`, `format.ts`, `format.test.ts`
-- `frontend/src/activities/` : `Timeline.tsx`, `Timeline.test.tsx`
-- `frontend/src/dashboard/` : `Dashboard.tsx`, `Dashboard.test.tsx`, `RecentActivity.tsx`, `FollowUps.tsx`
-- `frontend/src/organizations/OrganizationPage.tsx`, `contacts/ContactPage.tsx`, `deals/DealPage.tsx`, et leurs tests
-- `frontend/src/deals/DealForm.test.tsx`, `contacts/ContactsTable.test.tsx`, `pipeline/PipelineBoard.test.tsx`, pour leur durée
-- `frontend/src/styles/base.css`, `index.css`, `timeline.css`, `dashboard.css`
-- `frontend/src/test/helpers.tsx`
-
-**Frontend, supprimés :** `frontend/src/components/ThemeToggle.tsx` et son test.
-
-**Racine, scripts et bout en bout**
-
-- Nouveaux : `render.yaml`, `.env.example`, `scripts/fake-auth.mjs`, `scripts/demo.mjs`, `e2e/login.spec.ts`, `e2e/search.spec.ts`, `e2e/authors.spec.ts`
-- Modifiés : `package.json`, `package-lock.json`, `playwright.config.ts`, `scripts/dev.mjs`, `scripts/seed.mjs`, `scripts/api-types.mjs`, `e2e/server.ts`, `e2e/fixtures.ts`, `e2e/helpers.ts`, `e2e/persistence.spec.ts`, `e2e/pipeline.spec.ts`, `e2e/quality.spec.ts`, `e2e/startup.spec.ts`, `e2e/theme.spec.ts`
-
-**Documentation :** `docs/spec.md`, les fichiers de `docs/specs/`, dont deux nouveaux, `accounts.md` et `search.md`, `docs/TECH_STACK.md`, `docs/STATUS.md`, `.claude/agents/ui-check.md`, ce dossier. Le découpage de la spec par domaine, fait sur cette branche, modifie aussi `AGENTS.md`, `docs/REVIEW.md` et `.claude/agents/reviewer.md`.
-
-La CI ne change pas.
-
-## Mise à jour de la spec
-
-Les numéros de section existants ne changent pas. Les sections 1.9, 1.10 et 2.10 sont nouvelles. Le produit et les limites connues sont dans `docs/spec.md`, dont l'index donne le fichier de `docs/specs/` pour chaque section numérotée.
-
-| Section | Changement |
-|---|---|
-| Produit, Hors du produit | Une petite équipe partage les données. La connexion, le partage, l'accès à distance et le suivi du thème de l'appareil entrent dans le produit |
-| Limites connues | Ajout : veille de Render (environ une minute) ; pause d'un projet Supabase gratuit resté inutilisé ; un compte supprimé garde l'accès jusqu'à l'expiration de son jeton, une heure par défaut ; si deux personnes changent le même champ, la dernière l'emporte. Retrait : pas de connexion, pas de migration |
-| 1.1, 2.6 | Barre du haut, thème, heure de Paris, écran de connexion |
-| 1.9 (nouvelle) | Connexion, menu utilisateur, auteurs |
-| 1.10 (nouvelle) | Recherche globale |
-| 1.2 à 1.7 | Affichage de l'auteur |
-| 1.8, 2.7, 2.9 | Internet nécessaire, sauf pour les tests ; nouvelles commandes et nouveaux réglages |
-| 2.1 | Aspect de la barre du haut, du menu et de l'écran de connexion |
-| 2.2 à 2.5 | Serveur unique, Postgres, colonnes d'auteur, RLS, authentification, codes 401 et 503 |
-| 2.8 | Auteur des données d'exemple |
-| 2.10 (nouvelle) | Déploiement sur Render |
-
-## Ce que vous devez faire
-
-Je ne lis pas `.env` et je n'ai pas à connaître vos mots de passe.
-
-1. **Dans Supabase, avant l'étape 6 :**
-   - désactiver les inscriptions, dans les réglages d'authentification (« Allow new users to sign up ») ;
-   - ajouter les personnes, avec un e-mail déjà confirmé.
-2. **Dans `.env`, avant l'étape 6 :** `DATABASE_URL` (Connect, puis **Session pooler**), `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`.
-3. **Dans Render, à l'étape Deploy :** créer le service à partir de `render.yaml`, choisir la région la plus proche de celle de Supabase et saisir les trois réglages.
-
-Le premier démarrage avec votre `.env` crée les tables et les données d'exemple dans la base partagée. Je vous le demanderai avant de le lancer.
-
-## Vérification
+### Critères de réussite de l'intent
 
 | Critère | Preuve |
 |---|---|
-| 1. `npm run check` sans Supabase | Lancé avec les trois réglages absents, puis avec des valeurs injoignables. Playwright échoue sur toute requête vers internet |
-| 2. Accès refusé sans connexion | pytest parcourt toutes les routes déclarées, donc aussi les futures, et attend 401. Jetons expiré, mal signé, d'un autre projet, sans e-mail. Playwright ouvre chaque écran sans session, puis refait tous les parcours existants avec une session |
-| 3. Auteurs | pytest avec deux comptes : l'un ajoute, l'autre modifie. Playwright sur chaque type de page |
-| 4. Recherche | Vitest et Playwright : partie de nom, majuscules, accents, clavier, aucun résultat |
-| 5. Thème | Vitest et Playwright : choix conservé, Système suivi en direct et avant le premier affichage |
-| 6. Comme sur Render | Commandes de `render.yaml` lancées ici avec votre `.env`, puis connexion par vous dans le navigateur |
-| 7. `seed` refusé | pytest : refus avec une adresse Postgres, sans tentative de connexion |
-| Tests de moins d'une seconde | Durées relevées pour pytest et Vitest |
-| Accessibilité, contraste, rapidité | axe et mesures existantes, étendus à l'écran de connexion, au menu et à la recherche |
+| 1. `npm run check` sans Supabase | Lancé sans les trois réglages, puis avec des valeurs injoignables |
+| 2. Accès refusé sans connexion | `test_auth.py`, `login.spec.ts`, puis tous les parcours existants |
+| 3. Auteurs | `test_authors.py`, `authors.spec.ts` |
+| 4. Recherche | `results.test.ts`, `search.spec.ts` |
+| 5. Thème | `theme.test.ts`, `theme.spec.ts` |
+| 6. Comme sur Render | Essai manuel : commandes de `render.yaml` sur cet ordinateur, puis connexion par vous dans le navigateur |
+| 7. `seed` refusé sur Postgres | `test_database.py` |
 
-**Postgres.** Les tests restent sur SQLite, comme le demande l'intent. pytest vérifie en plus le SQL que la migration produit pour Postgres : `BIGINT` et RLS sur chaque table. Le reste se vérifie sur Supabase à l'étape 6 : création, ajout, modification, déplacement et suppression d'enregistrements d'essai, valeur maximale, et refus de la clé publiable sur les tables.
-
-## Risques
-
-- **Rapidité avec Supabase :** chaque requête traverse internet. Les temps d'affichage seront mesurés à l'étape 6 et notés dans `docs/STATUS.md`. S'ils dépassent une seconde, je réduirai le nombre de requêtes avant de continuer.
-- **Test du serveur arrêté :** l'interface et l'API s'arrêtent maintenant ensemble. Le test actuel recharge la page et devra changer de page dans l'application à la place.
-- **Mémoire de Render :** le forfait gratuit est limité, et la compilation de l'interface s'y fait aussi. À surveiller au premier déploiement.
+**Essai manuel sur Supabase,** à la fin de la phase 1 : création, modification, déplacement et suppression d'enregistrements d'essai, valeur maximale, tables fermées à la clé publiable, inscription refusée et temps d'affichage de chaque écran. Les enregistrements d'essai sont supprimés ensuite, et les résultats notés dans `docs/STATUS.md`.
