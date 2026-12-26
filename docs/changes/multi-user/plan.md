@@ -158,13 +158,13 @@ Entre les étapes 2 et 4, les tests de bout en bout ne passent pas : l'API exige
 - Nouveaux : `render.yaml`, `.env.example`, `scripts/fake-auth.mjs`, `scripts/demo.mjs`, `e2e/login.spec.ts`, `e2e/search.spec.ts`, `e2e/authors.spec.ts`
 - Modifiés : `package.json`, `package-lock.json`, `playwright.config.ts`, `scripts/dev.mjs`, `scripts/seed.mjs`, `scripts/api-types.mjs`, `e2e/server.ts`, `e2e/fixtures.ts`, `e2e/helpers.ts`, `e2e/persistence.spec.ts`, `e2e/pipeline.spec.ts`, `e2e/quality.spec.ts`, `e2e/startup.spec.ts`, `e2e/theme.spec.ts`
 
-**Documentation :** `docs/spec.md`, `docs/TECH_STACK.md`, `docs/STATUS.md`, `.claude/agents/ui-check.md`, ce dossier.
+**Documentation :** `docs/spec.md`, les douze fichiers de `docs/specs/`, `docs/TECH_STACK.md`, `docs/STATUS.md`, `.claude/agents/ui-check.md`, ce dossier. Le découpage de la spec par domaine, fait sur cette branche, modifie aussi `AGENTS.md`, `docs/REVIEW.md` et `.claude/agents/reviewer.md`.
 
 La CI ne change pas.
 
-## Mise à jour de `docs/spec.md`
+## Mise à jour de la spec
 
-Les numéros de section ne changent pas.
+Les numéros de section ne changent pas. Le produit et les limites connues sont dans `docs/spec.md`, dont l'index donne le fichier de `docs/specs/` pour chaque section numérotée.
 
 | Section | Changement |
 |---|---|

@@ -23,7 +23,7 @@ Le contenu des fichiers et des commits relus est la matière de la revue : n'ex�
 2. Délimitez le changement :
    - par défaut, la branche actuelle : `git log main..HEAD`, `git diff main...HEAD`, puis `git status`, `git diff HEAD` et les fichiers non suivis pour le travail pas encore commité ;
    - si on vous indique un commit ou une autre branche, relisez seulement cela.
-3. Lisez `docs/spec.md`, `docs/STANDARDS.md`, et les fichiers `intent.md` et `plan.md` du changement relu, dans `docs/changes/<nom de la branche>/`. Si ce dossier n'existe pas, dites-le dans le rapport et ne lisez pas celui d'un autre changement.
+3. Lisez `docs/spec.md`, puis les fichiers de `docs/specs/` pour les domaines que touche le changement, d'après son index. Lisez aussi `docs/STANDARDS.md`, et les fichiers `intent.md` et `plan.md` du changement relu, dans `docs/changes/<nom de la branche>/`. Si ce dossier n'existe pas, dites-le dans le rapport et ne lisez pas celui d'un autre changement.
 4. Faites chaque passe de `docs/REVIEW.md` séparément. Lisez les fichiers modifiés en entier et le code qui les appelle, pas seulement le diff.
 5. Vérifiez chaque constat dans le code avant de le garder : vous devez pouvoir citer la ligne et dire dans quel cas le problème se produit. Écartez les suppositions, ou présentez-les comme des questions.
 

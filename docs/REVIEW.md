@@ -8,8 +8,8 @@ Faites une passe distincte sur chaque changement pour chacun de ces points :
 
 - **Bugs :** le code fait ce qu'il est censé faire, y compris quand quelque chose se passe mal.
 - **Sécurité :** aucun secret ni aucune donnée personnelle n'est exposé, et personne ne peut faire ce qu'il ne devrait pas.
-- **Conforme à spec.md et plan.md :** le changement fait ce que disent ces documents, sans rien qui manque ni rien en trop. `plan.md` est celui du dossier du changement en cours, `docs/changes/<nom de la branche>/`.
-- **Décrit dans spec.md :** signalez tout code dont le comportement n'est pas décrit par `docs/spec.md`.
+- **Conforme à la spec et à plan.md :** le changement fait ce que disent ces documents, sans rien qui manque ni rien en trop. La spec comprend `docs/spec.md`, le résumé avec l'index, et les fichiers de `docs/specs/` pour les domaines que touche le changement. `plan.md` est celui du dossier du changement en cours, `docs/changes/<nom de la branche>/`.
+- **Décrit dans la spec :** signalez tout code dont le comportement n'est décrit ni par `docs/spec.md` ni par un fichier de `docs/specs/`. Vérifiez aussi que le changement met à jour les fichiers de domaine qu'il affecte, et `docs/spec.md` si le résumé ou l'index n'est plus exact.
 - **Respecte STANDARDS.md :** le changement respecte les règles de code de `docs/STANDARDS.md`.
 
 ## Important

@@ -4,7 +4,8 @@ NOTE : ce dépôt fait partie d'un cours d'Ed Donner. Si l'étudiant a besoin d'
 
 ## Où trouver les choses
 
-- `docs/spec.md` : l'ensemble du produit tel qu'il existe aujourd'hui. À lire en premier
+- `docs/spec.md` : le résumé de l'ensemble du produit tel qu'il existe aujourd'hui, avec l'index des domaines. À lire en premier
+- `docs/specs/` : le détail, un fichier par domaine, comme `docs/specs/deals.md`. Après `docs/spec.md`, ne lisez que les fichiers des domaines que touche le changement en cours
 - `docs/TECH_STACK.md` : la pile technique
 - `docs/STANDARDS.md` : comment le code est écrit dans ce dépôt. À lire avant d'écrire ou de modifier du code
 - `docs/STATUS.md` : ce qui est fait jusqu'ici
@@ -13,9 +14,9 @@ NOTE : ce dépôt fait partie d'un cours d'Ed Donner. Si l'étudiant a besoin d'
 
 Chaque changement a un dossier, `docs/changes/<nom de la branche>/`, avec son `intent.md` (à quoi sert le changement) et son `plan.md` (comment il est construit). Ne lisez que le dossier du changement en cours, celui qui porte le nom de la branche actuelle. Les autres sont de l'historique : ne les lisez pas.
 
-`docs/spec.md` fait autorité sur ce que fait le produit.
+`docs/spec.md` et les fichiers de `docs/specs/` font autorité sur ce que fait le produit. Chaque changement met à jour, dans le même changement, les fichiers de domaine qu'il affecte, ainsi que `docs/spec.md` si le résumé ou l'index n'est plus exact.
 
-Si le code s'écarte du plan ou ajoute un comportement visible, même petit, mettez à jour `plan.md` et `docs/spec.md` dans le même travail. Avant de terminer l'étape Build, comparez `git diff main --stat` et `git status --short`, qui montre aussi les fichiers non suivis, à la liste des fichiers du plan.
+Si le code s'écarte du plan ou ajoute un comportement visible, même petit, mettez à jour `plan.md` et les fichiers de la spec concernés dans le même travail. Avant de terminer l'étape Build, comparez `git diff main --stat` et `git status --short`, qui montre aussi les fichiers non suivis, à la liste des fichiers du plan.
 
 Mettez à jour `docs/STATUS.md` quand vous terminez un travail
 

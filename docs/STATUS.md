@@ -1,6 +1,6 @@
 # État d'avancement
 
-Le produit décrit par `docs/spec.md` est construit. Le MVP est terminé ; son intention et son plan sont archivés dans `docs/changes/mvp/`.
+Le produit décrit par `docs/spec.md` et les fichiers de domaine de `docs/specs/` est construit. Le MVP est terminé ; son intention et son plan sont archivés dans `docs/changes/mvp/`.
 
 ## Lancer Accountable
 
@@ -44,7 +44,7 @@ Les deux derniers sont déclarés dans `.claude/settings.json` : les autres agen
 Claude Code dispose de deux subagents de projet, dans `.claude/agents/`. Les deux tournent sur Sonnet et rendent compte sans modifier le code :
 
 - **`reviewer`** : relit une branche ou un commit selon `docs/REVIEW.md` et classe ses constats par gravité.
-- **`ui-check`** : ouvre chaque écran de l'application déjà démarrée, avec le serveur MCP Playwright, et le compare au skill `brand` et à `docs/spec.md`. Ses captures vont dans `.playwright-mcp/`, hors de git. Il n'enregistre et ne supprime aucune donnée.
+- **`ui-check`** : ouvre chaque écran de l'application déjà démarrée, avec le serveur MCP Playwright, et le compare au skill `brand` et à la spec (`docs/spec.md` et `docs/specs/`). Ses captures vont dans `.playwright-mcp/`, hors de git. Il n'enregistre et ne supprime aucune donnée.
 
 ## CI
 
